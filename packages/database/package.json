@@ -1,0 +1,68 @@
+{
+  "name": "@m360/database",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Prisma schema, migrations, client factory and raw-SQL repositories for the platform database.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing/index.d.ts",
+      "default": "./dist/testing/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "prisma",
+    "prisma.config.ts",
+    "prisma.tenant.config.ts"
+  ],
+  "scripts": {
+    "db:generate": "prisma generate && prisma generate --config prisma.tenant.config.ts",
+    "db:migrate:deploy": "prisma migrate deploy && prisma migrate deploy --config prisma.tenant.config.ts",
+    "db:migrate:platform": "prisma migrate deploy",
+    "db:migrate:tenant": "prisma migrate deploy --config prisma.tenant.config.ts",
+    "db:migrate:dev": "prisma migrate dev",
+    "db:migrate:status": "prisma migrate status && prisma migrate status --config prisma.tenant.config.ts",
+    "db:validate": "prisma validate && prisma validate --config prisma.tenant.config.ts",
+    "db:check-rls": "node dist/check-rls-cli.js",
+    "db:verify-audit": "node dist/verify-audit-cli.js",
+    "db:seed": "node dist/seed.js",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src test",
+    "test:integration": "node --experimental-vm-modules --no-warnings=ExperimentalWarning node_modules/jest/bin/jest.js --config jest.integration.config.cjs --runInBand"
+  },
+  "dependencies": {
+    "@m360/canonical-models": "workspace:*",
+    "@m360/data-validation": "workspace:*",
+    "@m360/governance-engine": "workspace:*",
+    "@m360/indigent-engine": "workspace:*",
+    "@m360/reconciliation": "workspace:*",
+    "@m360/revenue-engine": "workspace:*",
+    "@m360/rules-engine": "workspace:*",
+    "@m360/service-engine": "workspace:*",
+    "@m360/shared-types": "workspace:*",
+    "@m360/workflow-engine": "workspace:*",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "decimal.js": "10.6.0",
+    "pg": "8.23.1",
+    "pg-copy-streams": "7.0.0"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "12.2.2",
+    "@types/jest": "30.0.0",
+    "@types/pg": "8.23.1",
+    "@types/pg-copy-streams": "1.2.5",
+    "dotenv": "18.0.10",
+    "jest": "30.5.2",
+    "prisma": "7.10.1",
+    "testcontainers": "12.2.2",
+    "ts-jest": "29.4.15"
+  }
+}

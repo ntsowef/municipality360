@@ -1,0 +1,55 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":pinAllExceptPeerDependencies"],
+  "minimumReleaseAge": "3 days",
+  "rangeStrategy": "pin",
+  "prConcurrentLimit": 5,
+  "labels": ["dependencies"],
+  "ignoreUnstable": true,
+  "packageRules": [
+    {
+      "description": "Block Prisma 8 RC and TypeScript 7 until NestJS & typescript-eslint support them (ADR-0013, R24, R25)",
+      "matchPackageNames": ["prisma", "@prisma/client", "@prisma/adapter-pg", "typescript"],
+      "allowedVersions": "<8.0.0"
+    },
+    {
+      "description": "Block TypeScript 7 until @nestjs/graphql 14 and typescript-eslint 8 support TS 7 (R25)",
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<6.1.0"
+    },
+    {
+      "description": "Group NestJS ecosystem updates",
+      "groupName": "NestJS",
+      "matchPackageNames": ["/^@nestjs\\//"]
+    },
+    {
+      "description": "Group OpenTelemetry SDK & instrumentation updates",
+      "groupName": "OpenTelemetry",
+      "matchPackageNames": ["/^@opentelemetry\\//"]
+    },
+    {
+      "description": "Group GraphQL and Apollo updates (track Apollo 6 migration under R23)",
+      "groupName": "GraphQL & Apollo",
+      "matchPackageNames": ["graphql", "/^@apollo\\//", "/^@graphql-codegen\\//", "graphql-scalars"]
+    },
+    {
+      "description": "Group testing dependencies",
+      "groupName": "Testing",
+      "matchPackageNames": [
+        "jest",
+        "ts-jest",
+        "/^@types\\/jest/",
+        "/^@testing-library\\//",
+        "/^@playwright\\//",
+        "/^@axe-core\\//",
+        "testcontainers",
+        "/^@testcontainers\\//"
+      ]
+    },
+    {
+      "description": "Pin GitHub Actions to full commit SHAs (docs/SECURITY.md §7)",
+      "matchManagers": ["github-actions"],
+      "pinDigests": true
+    }
+  ]
+}

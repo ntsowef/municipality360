@@ -1,0 +1,35 @@
+scenario: tsh-system-availability-missing-transactions
+tenant: demo-tsh
+municipality_code: TSH
+is_synthetic: true
+hypothesis: >
+  Interfaces between municipal systems fail or silently drop transactions, and recovery
+  is slow or incomplete. Research-based hypothesis, not a confirmed requirement of the City of Tshwane.
+seed: 20270113
+period: { start: 2026-09-01, end: 2026-12-31 }
+volume_profiles:
+  small: { interfaces: 6, transactions_per_day: 20000 }
+  medium: { interfaces: 12, transactions_per_day: 250000 }
+  large: { interfaces: 25, transactions_per_day: 2000000 }
+source_systems:
+  - { code: SynthESB, category: middleware_log, export: csv, frequency: PT5M }
+  - { code: SynthITSM, category: incident_management, export: json, frequency: PT1H }
+datasets:
+  interfaces:
+    {
+      examples:
+        [billing_to_erp_gl, vending_to_billing, crm_to_fsm, fsm_to_crm, payments_to_billing, mdm_to_billing],
+    }
+  heartbeats: { interval: PT5M }
+  transaction_counts: { granularity: PT1H, seasonality: [daily, weekly, month_end] }
+  incidents: { fields: [incident_id, interface, opened_at, resolved_at, priority] }
+anomalies:
+  - { type: outage_window, rate_per_interface_month: 1.5, duration_h: [0.5, 36] }
+  - { type: silent_drop, rate_per_interface_month: 0.8, drop_fraction: [0.2, 1.0], duration_h: [1, 12] }
+  - { type: incomplete_recovery, share_of_outages: 0.3, unrecovered_fraction: [0.01, 0.2] }
+  - { type: incident_not_logged, share_of_outages: 0.25 }
+expected_findings:
+  connector_health: [outage_window, silent_drop]
+  control_totals: incomplete_recovery
+  integration_exception: incident_not_logged
+disclosure: standard

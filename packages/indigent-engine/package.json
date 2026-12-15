@@ -1,0 +1,32 @@
+{
+  "name": "@m360/indigent-engine",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Municipal360 M360 Indigent Management pure-TypeScript domain schemas, versioned policy engine, POPIA masking/hashing helpers, exact Decimal.js household income composition, and deterministic 8-metro synthetic dataset generator (Phase 4C Sprint 7).",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src",
+    "test": "jest --config jest.config.cjs --coverage"
+  },
+  "dependencies": {
+    "decimal.js": "10.6.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/jest": "30.0.0",
+    "jest": "30.5.2",
+    "ts-jest": "29.4.15"
+  }
+}

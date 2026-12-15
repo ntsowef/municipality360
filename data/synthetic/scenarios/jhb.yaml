@@ -1,0 +1,56 @@
+scenario: jhb-stale-duplicate-work-orders
+tenant: demo-jhb
+municipality_code: JHB # used only to load public reference data (wards, MFA figures)
+is_synthetic: true
+hypothesis: >
+  Work orders exchanged between the CRM and the field service system become stale,
+  are duplicated, or are never created, and status updates do not flow back.
+  Research-based hypothesis, not a confirmed requirement of the City of Johannesburg.
+seed: 20270111
+period: { start: 2026-07-01, end: 2026-12-31 }
+volume_profiles:
+  small: { service_requests: 8000 }
+  medium: { service_requests: 150000 }
+  large: { service_requests: 900000 }
+source_systems:
+  - { code: SynthCRM, category: crm, export: csv, frequency: PT1H }
+  - { code: SynthFSM, category: field_service, export: json, frequency: PT1H }
+  - { code: SynthESB, category: middleware_log, export: csv, frequency: PT15M }
+datasets:
+  service_requests:
+    {
+      source: SynthCRM,
+      categories:
+        [
+          water.burst_main,
+          water.no_supply,
+          electricity.outage_area,
+          electricity.streetlight,
+          roads.pothole,
+          refuse.missed_collection,
+        ],
+    }
+  work_orders: { source: SynthFSM, link_field: crm_reference, status_history: true }
+  interface_messages:
+    { source: SynthESB, fields: [message_id, direction, crm_reference, sent_at, ack_at, status] }
+anomalies:
+  - {
+      type: duplicate_work_order,
+      rate: 0.02,
+      variants: [same_crm_reference, same_location_within_50m_and_6h],
+    }
+  - { type: missing_work_order, rate: 0.015, categories_requiring_wo: all }
+  - { type: stale_work_order, rate: 0.03, no_status_change_days: [6, 30] }
+  - { type: status_mismatch, rate: 0.02, pattern: fsm_completed_crm_open }
+  - { type: missing_ack, rate: 0.01, ack_timeout: PT2H }
+  - { type: missing_completion_evidence, rate: 0.04 }
+  - { type: repeat_failure, rate: 0.005, same_location_m: 30, window_days: 60, min_repeats: 3 }
+expected_findings:
+  SRV-R1: missing_work_order
+  SRV-R2: duplicate_work_order
+  SRV-R3: stale_work_order
+  SRV-R4: missing_ack
+  SRV-R5: status_mismatch
+  SRV-R7: missing_completion_evidence
+  SRV-R8: repeat_failure
+disclosure: standard

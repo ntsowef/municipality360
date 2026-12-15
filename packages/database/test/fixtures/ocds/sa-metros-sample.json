@@ -1,0 +1,205 @@
+{
+  "uri": "https://ocds-api.etenders.gov.za/api/OCDSReleases?PageNumber=1&PageSize=50&dateFrom=2026-11-01&dateTo=2026-12-13",
+  "version": "1.1",
+  "publishedDate": "2026-12-10T08:00:00Z",
+  "publisher": {
+    "name": "National Treasury of South Africa — Office of the Chief Procurement Officer (Synthetic OCDS 1.1 Fixture)",
+    "uri": "https://ocds-api.etenders.gov.za"
+  },
+  "license": "https://opendatacommons.org/licenses/pddl/1-0/",
+  "isSynthetic": true,
+  "releases": [
+    {
+      "ocid": "ocds-9t57fa-synth-jhb-erp-2026-001",
+      "id": "rel-jhb-erp-001",
+      "date": "2026-11-15T10:00:00Z",
+      "tag": ["tender", "award", "contract"],
+      "buyer": {
+        "id": "ZA-MUNI-JHB",
+        "name": "City of Johannesburg Metropolitan Municipality"
+      },
+      "tender": {
+        "id": "JHB-ICT-2026-001",
+        "title": "Maintenance, Support and mSCOA Compliance Upgrade for Municipal ERP and Billing Platform",
+        "description": "Three-year enterprise resource planning (ERP), municipal billing integration, and financial reporting support.",
+        "status": "complete",
+        "procurementMethod": "open",
+        "mainProcurementCategory": "services",
+        "value": { "amount": 48500000.0, "currency": "ZAR" },
+        "tenderPeriod": {
+          "startDate": "2026-09-01T08:00:00Z",
+          "endDate": "2026-10-15T10:30:00Z"
+        },
+        "documents": [
+          {
+            "id": "doc-jhb-001",
+            "title": "RFP JHB-ICT-2026-001 Technical Specification",
+            "documentType": "tenderNotice",
+            "format": "application/pdf",
+            "url": "https://ocds-api.etenders.gov.za/documents/synth-jhb-erp-001.pdf",
+            "datePublished": "2026-09-01T08:00:00Z"
+          }
+        ]
+      },
+      "awards": [
+        {
+          "id": "awd-jhb-001",
+          "title": "ERP and Billing Support Award",
+          "status": "active",
+          "date": "2026-11-10T12:00:00Z",
+          "value": { "amount": 46250000.5, "currency": "ZAR" },
+          "suppliers": [
+            {
+              "id": "ZA-CSD-MAAA0010001",
+              "name": "Ubuntu Civic Systems (Pty) Ltd",
+              "identifier": { "scheme": "ZA-CSD", "id": "MAAA0010001" },
+              "address": { "region": "GT" }
+            }
+          ]
+        }
+      ],
+      "contracts": [
+        {
+          "id": "con-jhb-001",
+          "awardID": "awd-jhb-001",
+          "title": "Municipal ERP Support Contract 2026-2029",
+          "status": "active",
+          "dateSigned": "2026-11-15T09:00:00Z",
+          "period": {
+            "startDate": "2026-12-01T00:00:00Z",
+            "endDate": "2029-11-30T23:59:59Z"
+          },
+          "value": { "amount": 46250000.5, "currency": "ZAR" },
+          "amendments": [
+            {
+              "id": "amd-jhb-001",
+              "date": "2026-12-05T10:00:00Z",
+              "rationale": "Scope alignment for mSCOA v6.8 reporting extracts",
+              "description": "Added quarterly automated validation extracts with zero contract value increase."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ocid": "ocds-9t57fa-synth-cpt-gis-2026-002",
+      "id": "rel-cpt-gis-002",
+      "date": "2026-12-01T08:30:00Z",
+      "tag": ["tender"],
+      "buyer": {
+        "id": "ZA-MUNI-CPT",
+        "name": "City of Cape Town"
+      },
+      "tender": {
+        "id": "CPT-GIS-2026-044",
+        "title": "Enterprise GIS Spatial Asset Register and Field Services Mobility Platform",
+        "description": "Supply and configuration of geospatial GIS infrastructure mapping and mobile work order dispatch.",
+        "status": "active",
+        "procurementMethod": "open",
+        "mainProcurementCategory": "services",
+        "tenderPeriod": {
+          "startDate": "2026-12-01T08:00:00Z",
+          "endDate": "2026-12-28T10:00:00Z"
+        },
+        "documents": [
+          {
+            "id": "doc-cpt-002",
+            "title": "Tender Notice CPT-GIS-2026-044",
+            "documentType": "tenderNotice",
+            "format": "application/pdf",
+            "url": "https://ocds-api.etenders.gov.za/documents/synth-cpt-gis-002.pdf",
+            "datePublished": "2026-12-01T08:30:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "ocid": "ocds-9t57fa-synth-eth-sec-2026-003",
+      "id": "rel-eth-sec-003",
+      "date": "2026-11-28T14:00:00Z",
+      "tag": ["tender", "award"],
+      "buyer": {
+        "id": "ZA-MUNI-ETH",
+        "name": "eThekwini Municipality"
+      },
+      "tender": {
+        "id": "ETH-CS-2026-112",
+        "title": "24/7 Managed Cybersecurity Operations Centre (SOC) and SIEM Monitoring",
+        "description": "Managed endpoint detection, firewall monitoring, and vulnerability management.",
+        "status": "complete",
+        "procurementMethod": "open",
+        "mainProcurementCategory": "services",
+        "tenderPeriod": {
+          "startDate": "2026-10-01T08:00:00Z",
+          "endDate": "2026-11-05T11:00:00Z"
+        }
+      },
+      "awards": [
+        {
+          "id": "awd-eth-003",
+          "title": "Managed Cybersecurity SOC Panel",
+          "status": "active",
+          "date": "2026-11-27T10:00:00Z",
+          "suppliers": [
+            {
+              "id": "ZA-CSD-MAAA0010001",
+              "name": "Ubuntu Civic Systems (Pty) Ltd",
+              "identifier": { "scheme": "ZA-CSD", "id": "MAAA0010001" },
+              "address": { "region": "GT" }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ocid": "ocds-9t57fa-synth-nma-water-2026-004",
+      "id": "rel-nma-water-004",
+      "date": "2026-11-20T09:00:00Z",
+      "tag": ["tender", "award", "contract"],
+      "buyer": {
+        "id": "ZA-MUNI-NMA",
+        "name": "Nelson Mandela Bay Metropolitan Municipality"
+      },
+      "tender": {
+        "id": "NMA-WTR-2026-019",
+        "title": "Bulk Water Pipeline Valve Replacement and Civil Rehabilitation Works",
+        "description": "Civil engineering rehabilitation of bulk water distribution valves and chambers.",
+        "status": "complete",
+        "procurementMethod": "open",
+        "mainProcurementCategory": "works",
+        "value": { "amount": 18200000.0, "currency": "ZAR" },
+        "tenderPeriod": {
+          "startDate": "2026-09-10T08:00:00Z",
+          "endDate": "2026-10-20T11:00:00Z"
+        }
+      },
+      "awards": [
+        {
+          "id": "awd-nma-004",
+          "title": "Bulk Water Valve Rehabilitation Award",
+          "status": "active",
+          "date": "2026-11-18T11:00:00Z",
+          "value": { "amount": 17950000.0, "currency": "ZAR" },
+          "suppliers": [
+            {
+              "id": "ZA-CSD-MAAA0020002",
+              "name": "Algoa Civil Infrastructure Contractors CC",
+              "identifier": { "scheme": "ZA-CSD", "id": "MAAA0020002" },
+              "address": { "region": "EC" }
+            }
+          ]
+        }
+      ],
+      "contracts": [
+        {
+          "id": "con-nma-004",
+          "awardID": "awd-nma-004",
+          "title": "Bulk Water Valve Rehabilitation Contract",
+          "status": "active",
+          "dateSigned": "2026-11-20T09:00:00Z",
+          "value": { "amount": 17950000.0, "currency": "ZAR" }
+        }
+      ]
+    }
+  ]
+}

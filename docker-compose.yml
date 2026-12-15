@@ -1,0 +1,256 @@
+# Municipal360 local development environment (deployment profile 1, docs/INFRASTRUCTURE.md §3.1).
+#
+#   docker compose up -d                                 # backing services
+#   docker compose --profile app up -d --build           # + migrator, api, worker in containers
+#   docker compose --profile observability up -d         # + Prometheus and Grafana
+#
+# All ports bind to 127.0.0.1 in the 36xxx range (override in .env). Nothing here is suitable for production.
+# Image tags were checked against their registries on 2026-12-12 (docs/adr/0013-typescript-platform-baseline.md).
+
+name: municipal360
+
+x-restart: &restart
+  restart: unless-stopped
+
+# Hardening shared by the application containers.
+x-app-security: &app-security
+  read_only: true
+  tmpfs: ['/tmp']
+  cap_drop: ['ALL']
+  security_opt: ['no-new-privileges:true']
+
+x-app-env: &app-env
+  NODE_ENV: production
+  M360_ENVIRONMENT: local
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  VALKEY_HOST: valkey
+  VALKEY_PORT: '6379'
+  VALKEY_PASSWORD: ${VALKEY_PASSWORD:?set VALKEY_PASSWORD in .env}
+
+services:
+  postgres:
+    <<: *restart
+    image: postgis/postgis:17-3.6
+    environment:
+      POSTGRES_USER: ${POSTGRES_SUPERUSER:-m360_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set POSTGRES_SUPERUSER_PASSWORD in .env}
+      POSTGRES_DB: postgres
+      M360_APP_PASSWORD: ${M360_APP_PASSWORD:?set M360_APP_PASSWORD in .env}
+      M360_MIGRATOR_PASSWORD: ${M360_MIGRATOR_PASSWORD:?set M360_MIGRATOR_PASSWORD in .env}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set KEYCLOAK_DB_PASSWORD in .env}
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-36432}:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infrastructure/local/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d postgres']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Redis-compatible store for BullMQ queues, cache and rate-limit counters (ADR-0017).
+  # noeviction is mandatory for BullMQ: evicting keys would silently lose jobs.
+  valkey:
+    <<: *restart
+    image: valkey/valkey:9.0
+    command:
+      - valkey-server
+      - --appendonly
+      - 'yes'
+      - --maxmemory-policy
+      - noeviction
+      - --requirepass
+      - ${VALKEY_PASSWORD:?set VALKEY_PASSWORD in .env}
+    environment:
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD}
+    ports:
+      - '127.0.0.1:${VALKEY_PORT:-36379}:6379'
+    volumes:
+      - valkeydata:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'valkey-cli -a "$${VALKEY_PASSWORD}" --no-auth-warning ping | grep PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # S3-compatible object storage for Bronze payloads and evidence files.
+  # Local-only: no S3 authentication, bound to loopback. Deployed environments use an authenticated S3 endpoint.
+  objectstore:
+    <<: *restart
+    image: chrislusf/seaweedfs:4.57
+    command: ['server', '-dir=/data', '-s3', '-s3.port=8333', '-master.volumeSizeLimitMB=1024']
+    ports:
+      - '127.0.0.1:${S3_PORT:-36333}:8333'
+      - '127.0.0.1:${S3_MASTER_UI_PORT:-36334}:9333'
+    volumes:
+      - objectdata:/data
+
+  keycloak:
+    <<: *restart
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ['start-dev', '--import-realm']
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in .env}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_HTTP_PORT: '8080'
+      KC_HEALTH_ENABLED: 'true'
+    ports:
+      - '127.0.0.1:${KEYCLOAK_PORT:-36080}:8080'
+    volumes:
+      - ./infrastructure/local/keycloak:/opt/keycloak/data/import:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  mailpit:
+    <<: *restart
+    image: axllent/mailpit:v1.35
+    ports:
+      - '127.0.0.1:${MAILPIT_UI_PORT:-36025}:8025'
+      - '127.0.0.1:${MAILPIT_SMTP_PORT:-36026}:1025'
+
+  # ---- Application (profile "app") ----------------------------------------------------------------------------
+  migrator:
+    <<: *app-security
+    profiles: ['app']
+    build:
+      context: .
+      dockerfile: infrastructure/docker/node-app.Dockerfile
+      target: migrator
+    image: m360-migrator:local
+    environment:
+      M360_ENVIRONMENT: local
+      M360_SEED_DEMO_TENANTS: ${M360_SEED_DEMO_TENANTS:-true}
+      PLATFORM_MIGRATION_DATABASE_URL: postgresql://m360_migrator:${M360_MIGRATOR_PASSWORD}@postgres:5432/m360_platform
+      TENANT_POOL_MIGRATION_DATABASE_URL: postgresql://m360_migrator:${M360_MIGRATOR_PASSWORD}@postgres:5432/m360_tenant_pool
+      TENANT_POOL_DATABASE_URL: postgresql://m360_app:${M360_APP_PASSWORD}@postgres:5432/m360_tenant_pool
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+
+  api:
+    <<: [*restart, *app-security]
+    profiles: ['app']
+    build:
+      context: .
+      dockerfile: infrastructure/docker/node-app.Dockerfile
+      target: app
+      args: { APP: api }
+    image: m360-api:local
+    environment:
+      <<: *app-env
+      API_PORT: '36400'
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://127.0.0.1:36100,http://localhost:36100}
+      PLATFORM_DATABASE_URL: postgresql://m360_app:${M360_APP_PASSWORD}@postgres:5432/m360_platform
+      TENANT_POOL_DATABASE_URL: postgresql://m360_app:${M360_APP_PASSWORD}@postgres:5432/m360_tenant_pool
+      OIDC_ISSUER_URL: ${OIDC_ISSUER_URL:-http://127.0.0.1:36080/realms/m360}
+      OIDC_JWKS_URI: http://keycloak:8080/realms/m360/protocol/openid-connect/certs
+      OIDC_AUDIENCE: ${OIDC_AUDIENCE:-m360-api}
+      OTEL_ENABLED: ${OTEL_ENABLED:-true}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    ports:
+      - '127.0.0.1:${API_PORT:-36400}:36400'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:36400/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+      valkey:
+        condition: service_healthy
+
+  worker:
+    <<: [*restart, *app-security]
+    profiles: ['app']
+    build:
+      context: .
+      dockerfile: infrastructure/docker/node-app.Dockerfile
+      target: app
+      args: { APP: worker }
+    image: m360-worker:local
+    environment:
+      <<: *app-env
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
+      WORKER_METRICS_PORT: '36401'
+      SMTP_ENABLED: 'true'
+      SMTP_HOST: mailpit
+      SMTP_PORT: '1025'
+      OTEL_ENABLED: ${OTEL_ENABLED:-true}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      PLATFORM_DATABASE_URL: postgresql://m360_app:${M360_APP_PASSWORD}@postgres:5432/m360_platform
+      TENANT_POOL_DATABASE_URL: postgresql://m360_app:${M360_APP_PASSWORD}@postgres:5432/m360_tenant_pool
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+      valkey:
+        condition: service_healthy
+
+  # ---- Observability (profile "observability") ----------------------------------------------------------------
+  prometheus:
+    <<: *restart
+    profiles: ['observability']
+    image: prom/prometheus:v3.16.0
+    volumes:
+      - ./infrastructure/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - promdata:/prometheus
+    ports:
+      - '127.0.0.1:${PROMETHEUS_PORT:-36090}:9090'
+
+  loki:
+    <<: *restart
+    profiles: ['observability']
+    image: grafana/loki:3.7.11
+    command: ['-config.file=/etc/loki/local-config.yaml']
+    volumes:
+      - ./infrastructure/monitoring/loki-config.yaml:/etc/loki/local-config.yaml:ro
+      - lokidata:/loki
+    ports:
+      - '127.0.0.1:${LOKI_PORT:-36101}:3100'
+
+  otel-collector:
+    <<: *restart
+    profiles: ['observability']
+    image: otel/opentelemetry-collector-contrib:0.167.0
+    command: ['--config=/etc/otelcol/config.yaml']
+    volumes:
+      - ./infrastructure/monitoring/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - '127.0.0.1:${OTEL_HTTP_PORT:-36318}:4318'
+    depends_on:
+      - loki
+
+  grafana:
+    <<: *restart
+    profiles: ['observability']
+    image: grafana/grafana:13.3.3
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+    volumes:
+      - ./infrastructure/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafanadata:/var/lib/grafana
+    ports:
+      - '127.0.0.1:${GRAFANA_PORT:-36300}:3000'
+
+volumes:
+  pgdata:
+  valkeydata:
+  objectdata:
+  promdata:
+  lokidata:
+  grafanadata:

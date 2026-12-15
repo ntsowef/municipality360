@@ -1,0 +1,40 @@
+scenario: nma-water-balance
+tenant: demo-nma
+municipality_code: NMA
+is_synthetic: true
+hypothesis: >
+  The municipality needs a water balance by zone and DMA that separates non-revenue water
+  into unbilled authorised consumption, apparent (commercial) losses and real (physical) losses.
+  Research-based hypothesis, not a confirmed requirement of Nelson Mandela Bay.
+seed: 20270115
+period: { start: 2025-07-01, end: 2026-06-30 }
+methodology_status: "Water balance method pending verification (D-05). Demo labelled 'illustrative calculation'."
+volume_profiles:
+  small: { dmas: 12, connections: 15000 }
+  medium: { dmas: 80, connections: 300000 }
+source_systems:
+  - { code: SynthSCADAExport, category: bulk_metering, export: csv, frequency: P1D }
+  - { code: SynthBilling, category: billing, export: csv, frequency: P1M }
+  - { code: SynthGIS, category: gis, export: geopackage, frequency: P1M }
+  - { code: SynthFSM, category: field_service, export: csv, frequency: P1D }
+datasets:
+  dmas: { geometry: synthetic_polygons_within_public_wards, inlet_meters_per_dma: [1, 3] }
+  system_input: { bulk_meter_error_pct: [-3, 3] }
+  billed_metered: { from_billing: true }
+  billed_unmetered: { share_of_connections: 0.03 }
+  unbilled_authorised: { fire_fighting_and_municipal_use_pct_of_siv: [0.5, 2] }
+  leak_repairs: { from_fsm: true }
+  mains: { length_km_per_dma: [20, 150], avg_pressure_m: [30, 70] }
+injected_truth: # known component values per DMA so the calculator can be tested
+  apparent_losses:
+    customer_meter_under_registration_pct: [2, 8]
+    unauthorised_consumption_pct_of_siv: [1, 6]
+    data_handling_errors_pct: [0.5, 2]
+  real_losses_pct_of_siv: [10, 35]
+anomalies:
+  - { type: dma_inlet_meter_failure, rate_per_dma_year: 0.3 }
+  - { type: night_flow_increase_after_burst, rate_per_dma_year: 2 }
+expected_findings:
+  water.balance_closes: true # components sum to system input volume
+  water.nrw_differs_from_real_losses: true
+disclosure: standard

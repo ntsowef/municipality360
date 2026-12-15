@@ -1,0 +1,41 @@
+scenario: buf-maintenance-capital-exceptions
+tenant: demo-buf
+municipality_code: BUF
+is_synthetic: true
+hypothesis: >
+  Critical infrastructure maintenance is overdue and capital projects show spend without
+  matching physical progress. Research-based hypothesis, not a confirmed requirement of Buffalo City.
+seed: 20270114
+period: { start: 2024-07-01, end: 2026-12-31 }
+public_data: # real published figures, shown separately and attributed
+  source: national_treasury_municipal_finance_api
+  cubes: [repmaint_v2, capital_v2, financial_position_v2]
+  label: 'Source: National Treasury Municipal Finance Data (published figures)'
+volume_profiles:
+  small: { assets: 3000, projects: 40 }
+  medium: { assets: 40000, projects: 250 }
+source_systems:
+  - { code: SynthAssetReg, category: asset_register, export: xlsx, frequency: P1M }
+  - { code: SynthFSM, category: field_service, export: csv, frequency: P1D }
+  - { code: SynthPMO, category: project_management, export: xlsx, frequency: P1M }
+datasets:
+  assets:
+    {
+      classes:
+        [water_pump_station, reservoir, wastewater_treatment_works, substation, bulk_main, road_bridge],
+      criticality: [low, medium, high, critical],
+    }
+  maintenance_schedule: { planned_interval_by_class: true }
+  maintenance_work_orders: { link: asset_id }
+  capital_projects:
+    { fields: [project_id, mscoa_project_segment, budget, spend_to_date, milestones, contractor_ref] }
+anomalies:
+  - { type: overdue_critical_maintenance, rate: 0.12, overdue_days: [30, 720] }
+  - { type: spend_without_progress, rate: 0.1, spend_pct: [40, 95], progress_pct: [0, 15] }
+  - { type: year_end_spend_spike, rate: 0.15, month: 6 }
+  - { type: milestone_slippage, rate: 0.2, slip_days: [30, 365] }
+expected_findings:
+  assets.overdue_maintenance: overdue_critical_maintenance
+  projects.spend_progress_gap: spend_without_progress
+  projects.milestone_slippage: milestone_slippage
+disclosure: standard

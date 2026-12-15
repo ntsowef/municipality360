@@ -1,0 +1,164 @@
+{
+  "uid": "m360-research-observability",
+  "title": "Municipal360 — M360 Research Ingestion, Freshness & Performance",
+  "tags": ["municipal360", "research", "phase2", "ingestion", "telemetry"],
+  "timezone": "Africa/Johannesburg",
+  "schemaVersion": 40,
+  "version": 1,
+  "refresh": "15s",
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "External Public API Requests by Source & Outcome (req/s)",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum by (source, operation, outcome) (rate(m360_external_api_requests_total[5m]))",
+          "legendFormat": "{{source}} {{operation}} ({{outcome}})"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "External Public API Latency p95 (ms)",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, source, operation) (rate(m360_external_api_request_duration_ms_bucket[5m])))",
+          "legendFormat": "p95 {{source}} {{operation}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Silver Records Imported vs Quarantined/Rejected",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum by (source, dataset, import_mode) (increase(m360_ingestion_records_imported_total[15m]))",
+          "legendFormat": "imported {{dataset}} ({{import_mode}})"
+        },
+        {
+          "expr": "sum by (source, dataset) (increase(m360_ingestion_records_rejected_total[15m]))",
+          "legendFormat": "rejected {{dataset}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Worker Process Memory RSS (MB) vs 512 MB Ceiling",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decmbytes",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 384 },
+              { "color": "red", "value": 512 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "max by (source, dataset) (m360_worker_memory_rss_bytes) / 1048576",
+          "legendFormat": "RSS MB ({{source}}/{{dataset}})"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Ingestion Batch Duration p95 (ms)",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 16 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, dataset, import_mode) (rate(m360_ingestion_duration_ms_bucket[15m])))",
+          "legendFormat": "p95 {{dataset}} ({{import_mode}})"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Public Data Freshness Lag (seconds)",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 16 },
+      "targets": [
+        {
+          "expr": "max by (source, dataset) (m360_data_freshness_lag_seconds)",
+          "legendFormat": "{{source}}/{{dataset}}"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Research Reports & Executive Dossiers Generated",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 16 },
+      "targets": [
+        {
+          "expr": "sum by (dataset, format, outcome) (increase(m360_research_reports_generated_total[1h]))",
+          "legendFormat": "{{dataset}} ({{format}}, {{outcome}})"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "M360 Research GraphQL Analytical Latency p95 (ms, target < 800 ms)",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 24 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, operation_name) (rate(m360_graphql_operation_duration_ms_bucket{operation_name=~\"Research.*|Business.*\"}[5m])))",
+          "legendFormat": "p95 {{operation_name}}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "BullMQ Research Queue Depth & Job Failures",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 24 },
+      "targets": [
+        {
+          "expr": "sum by (queue, state) (m360_queue_jobs_current{queue=~\"ingest|transform|analytics|reports\"})",
+          "legendFormat": "{{queue}} ({{state}})"
+        },
+        {
+          "expr": "sum by (queue, job_name) (rate(m360_worker_jobs_total{queue=~\"ingest|transform|analytics|reports\",outcome!=\"completed\"}[5m]))",
+          "legendFormat": "FAIL {{queue}}/{{job_name}}"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "logs",
+      "title": "M360 Research Structured Ingestion & Report Logs (Loki, PII Redacted)",
+      "datasource": { "type": "loki", "uid": "Loki" },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 32 },
+      "targets": [
+        {
+          "expr": "{service=~\"m360-api|m360-worker\"} |= \"research\"",
+          "refId": "A"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "name": "@m360/workflow-engine",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Municipal360 configurable state-machine workflow engine, 3-category SLA business-hour calculator (South African public holidays + pause intervals), and multi-level escalation with outage flood suppression (Phase 3 Sprint 5).",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src",
+    "test": "jest --config jest.config.cjs --coverage"
+  },
+  "dependencies": {
+    "luxon": "3.7.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/jest": "30.0.0",
+    "@types/luxon": "3.7.6",
+    "jest": "30.5.2",
+    "ts-jest": "29.4.15"
+  }
+}

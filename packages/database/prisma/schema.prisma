@@ -1,0 +1,1465 @@
+// Municipal360 platform database (docs/DATABASE_DESIGN.md §3).
+//
+// Holds the control plane (Sprint 1) and public reference data. It never holds tenant operational data:
+// that lives in tenant databases with row-level security (docs/MULTI_TENANCY.md).
+//
+// Conventions: snake_case tables and columns via @map, UUID ids, timestamptz in UTC, money as Decimal(18,2),
+// spatial columns as PostGIS geometry in EPSG:4326 declared as Unsupported and accessed through raw-SQL
+// repositories (src/repositories). Spatial indexes, RLS and partitions are written by hand in migrations.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["control", "reference"]
+}
+
+/// Lifecycle state of a municipal tenant in the control plane.
+enum TenantStatus {
+  onboarding
+  active
+  suspended
+  offboarded
+
+  @@schema("control")
+}
+
+/// Physical database placement tier (docs/MULTI_TENANCY.md §3).
+enum PlacementTier {
+  /// Pooled tenant database with forced RLS (demos, local municipalities, small pilots).
+  T1
+  /// Dedicated database on a dedicated cluster (metros in shared SaaS).
+  T2
+  /// Dedicated deployment (cloud account or municipal private cloud).
+  T3
+
+  @@schema("control")
+}
+
+/// Commercial lifecycle state of a municipal product licence (no billing/payment automation in Phase 1).
+enum LicenceStatus {
+  trial
+  active
+  suspended
+  expired
+  revoked
+
+  @@schema("control")
+}
+
+/// 9-stage Splitz Smart Solutions internal commercial opportunity lifecycle (Phase 2 Sprint 5, §17).
+enum OpportunityStage {
+  identified
+  researching
+  validated
+  qualified
+  proposal_preparation
+  procurement_opportunity
+  won
+  lost
+  archived
+
+  @@schema("control")
+}
+
+/// Estimated implementation effort tier for an internal business opportunity.
+enum OpportunityEffort {
+  low
+  medium
+  high
+  multi_year
+
+  @@schema("control")
+}
+
+/// Data availability classification for an internal business opportunity.
+enum OpportunityDataAvailability {
+  public_only
+  partial_documented
+  requires_discovery
+
+  @@schema("control")
+}
+
+/// Commercial feasibility rating for an internal Splitz opportunity assessment.
+enum OpportunityFeasibility {
+  unassessed
+  low
+  moderate
+  high
+
+  @@schema("control")
+}
+
+/// Public procurement alignment status for an internal opportunity.
+enum OpportunityProcurementStatus {
+  no_active_tender
+  rfi_expected
+  active_tender
+  transversal_panel
+  direct_engagement
+
+  @@schema("control")
+}
+
+/// Go / No-Go recommendation recorded in an OpportunityAssessment.
+enum OpportunityRecommendation {
+  go
+  hold
+  no_go
+  needs_research
+
+  @@schema("control")
+}
+
+/// A municipal tenant under one contract (or a clearly labelled synthetic demo tenant).
+model Tenant {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  /// Reference municipality represented by this tenant.
+  municipalityId String       @map("municipality_id") @db.Uuid
+  /// Stable URL/header slug, e.g. "demo-a", "nma".
+  slug           String       @unique @db.VarChar(63)
+  status         TenantStatus @default(onboarding)
+  /// True for synthetic demonstration tenants only. Synthetic data never enters production tenants (AGENTS.md C7).
+  isDemo         Boolean      @default(false) @map("is_demo")
+  hostingRegion  String       @map("hosting_region") @db.VarChar(50)
+  /// Optional per-tenant MFA claim mapping override ({ requiredAmr?: string[], requiredAcr?: string[] }).
+  mfaPolicy      Json?        @map("mfa_policy")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  version        Int          @default(1)
+
+  municipality        Municipality         @relation(fields: [municipalityId], references: [id], onDelete: Restrict)
+  placements          TenantPlacement[]
+  entitlements        ModuleEntitlement[]
+  featureEntitlements FeatureEntitlement[]
+  domains             TenantDomain[]
+
+  @@index([municipalityId])
+  @@index([status])
+  @@map("tenant")
+  @@schema("control")
+}
+
+/// Effective-dated physical database placement for a tenant. Stores a secret reference, never credentials.
+model TenantPlacement {
+  id                  String        @id @default(uuid(7)) @db.Uuid
+  tenantId            String        @map("tenant_id") @db.Uuid
+  tier                PlacementTier
+  databaseName        String        @map("database_name") @db.VarChar(63)
+  /// Name of the secret or env variable holding the application DB connection string. Never a raw credential.
+  connectionSecretRef String        @map("connection_secret_ref") @db.VarChar(200)
+  validFrom           DateTime      @map("valid_from") @db.Date
+  validTo             DateTime?     @map("valid_to") @db.Date
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  version             Int           @default(1)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, validFrom])
+  @@map("tenant_placement")
+  @@schema("control")
+}
+
+/// Catalogue of separately licensable Municipal360 product modules.
+model Module {
+  code        String   @id @db.VarChar(40)
+  name        String   @db.VarChar(120)
+  description String   @db.Text
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  entitlements  ModuleEntitlement[]
+  features      ModuleFeature[]
+  dependencies  ModuleDependency[]    @relation("ModuleRequires")
+  dependents    ModuleDependency[]    @relation("ModuleRequiredBy")
+  opportunities BusinessOpportunity[]
+
+  @@map("module")
+  @@schema("control")
+}
+
+/// Product feature belonging to a Municipal360 product module.
+model ModuleFeature {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  moduleCode     String   @map("module_code") @db.VarChar(40)
+  code           String   @unique @db.VarChar(80)
+  name           String   @db.VarChar(120)
+  description    String   @db.Text
+  defaultEnabled Boolean  @default(true) @map("default_enabled")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  module       Module               @relation(fields: [moduleCode], references: [code], onDelete: Restrict)
+  entitlements FeatureEntitlement[]
+
+  @@index([moduleCode])
+  @@map("module_feature")
+  @@schema("control")
+}
+
+/// Directed prerequisite dependency between two Municipal360 products (e.g. revenue requires connect).
+model ModuleDependency {
+  moduleCode    String   @map("module_code") @db.VarChar(40)
+  dependsOnCode String   @map("depends_on_code") @db.VarChar(40)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  module    Module @relation("ModuleRequires", fields: [moduleCode], references: [code], onDelete: Restrict)
+  dependsOn Module @relation("ModuleRequiredBy", fields: [dependsOnCode], references: [code], onDelete: Restrict)
+
+  @@id([moduleCode, dependsOnCode])
+  @@index([dependsOnCode])
+  @@map("module_dependency")
+  @@schema("control")
+}
+
+/// Effective-dated module licence granted to a tenant.
+model ModuleEntitlement {
+  id         String        @id @default(uuid(7)) @db.Uuid
+  tenantId   String        @map("tenant_id") @db.Uuid
+  moduleCode String        @map("module_code") @db.VarChar(40)
+  status     LicenceStatus @default(active)
+  validFrom  DateTime      @map("valid_from") @db.Date
+  validTo    DateTime?     @map("valid_to") @db.Date
+  licenceRef String        @map("licence_ref") @db.VarChar(120)
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  version    Int           @default(1)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  module Module @relation(fields: [moduleCode], references: [code], onDelete: Restrict)
+
+  @@index([tenantId, moduleCode, validFrom])
+  @@index([tenantId, status])
+  @@map("module_entitlement")
+  @@schema("control")
+}
+
+/// Per-tenant feature entitlement override bound to a product feature.
+model FeatureEntitlement {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  featureCode String    @map("feature_code") @db.VarChar(80)
+  enabled     Boolean   @default(true)
+  validFrom   DateTime  @map("valid_from") @db.Date
+  validTo     DateTime? @map("valid_to") @db.Date
+  updatedBy   String    @map("updated_by") @db.VarChar(255)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  version     Int       @default(1)
+
+  tenant  Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  feature ModuleFeature @relation(fields: [featureCode], references: [code], onDelete: Restrict)
+
+  @@unique([tenantId, featureCode])
+  @@index([tenantId, enabled])
+  @@map("feature_entitlement")
+  @@schema("control")
+}
+
+/// Custom or assigned hostname routing to a tenant.
+model TenantDomain {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  hostname  String   @unique @db.VarChar(253)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId])
+  @@map("tenant_domain")
+  @@schema("control")
+}
+
+/// Internal Splitz Smart Solutions business opportunity workspace (strictly isolated from customer tenants; Phase 2 §17).
+model BusinessOpportunity {
+  id                      String                       @id @default(uuid(7)) @db.Uuid
+  code                    String                       @unique @db.VarChar(80)
+  demarcationCode         String                       @map("demarcation_code") @db.VarChar(10)
+  title                   String                       @db.VarChar(300)
+  operationalProblem      String                       @map("operational_problem") @db.Text
+  supportingEvidenceJson  Json?                        @map("supporting_evidence_json")
+  existingTechSummary     String?                      @map("existing_tech_summary") @db.Text
+  proposedIntervention    String                       @map("proposed_intervention") @db.Text
+  targetProductCode       String                       @map("target_product_code") @db.VarChar(40)
+  potentialSponsor        String?                      @map("potential_sponsor") @db.VarChar(200)
+  estimatedEffort         OpportunityEffort            @default(medium) @map("estimated_effort")
+  dataAvailability        OpportunityDataAvailability  @default(public_only) @map("data_availability")
+  integrationDependencies String?                      @map("integration_dependencies") @db.Text
+  commercialFeasibility   OpportunityFeasibility       @default(unassessed) @map("commercial_feasibility")
+  procurementStatus       OpportunityProcurementStatus @default(no_active_tender) @map("procurement_status")
+  stage                   OpportunityStage             @default(identified)
+  ownerSubject            String                       @map("owner_subject") @db.VarChar(120)
+  nextAction              String?                      @map("next_action") @db.Text
+  nextActionDueDate       DateTime?                    @map("next_action_due_date") @db.Date
+  activityHistoryJson     Json                         @default("[]") @map("activity_history_json")
+  isSynthetic             Boolean                      @default(false) @map("is_synthetic")
+  createdAt               DateTime                     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime                     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  targetProduct Module                  @relation(fields: [targetProductCode], references: [code], onDelete: Restrict)
+  assessments   OpportunityAssessment[]
+
+  @@index([demarcationCode, stage])
+  @@index([targetProductCode, stage])
+  @@index([ownerSubject, stage])
+  @@map("business_opportunity")
+  @@schema("control")
+}
+
+/// Structured commercial & technical feasibility assessment attached to a Splitz BusinessOpportunity (Phase 2 §17).
+model OpportunityAssessment {
+  id                   String                    @id @default(uuid(7)) @db.Uuid
+  opportunityId        String                    @map("opportunity_id") @db.Uuid
+  assessedBy           String                    @map("assessed_by") @db.VarChar(120)
+  commercialScoreNote  String                    @map("commercial_score_note") @db.Text
+  riskSummary          String                    @map("risk_summary") @db.Text
+  goNoGoRecommendation OpportunityRecommendation @map("go_no_go_recommendation")
+  recommendedNextSteps String                    @map("recommended_next_steps") @db.Text
+  assessedAt           DateTime                  @default(now()) @map("assessed_at") @db.Timestamptz(6)
+
+  opportunity BusinessOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@index([opportunityId, assessedAt])
+  @@map("opportunity_assessment")
+  @@schema("control")
+}
+
+/// Municipal category under section 155 of the Constitution: A metropolitan, B local, C district.
+enum MunicipalCategory {
+  A
+  B
+  C
+
+  @@schema("reference")
+}
+
+/// Municipal Finance API schema generation (v1 pre-mSCOA vs v2 mSCOA; never joined without mapping, Q6).
+enum MfaSchemaVersion {
+  v1
+  v2
+
+  @@schema("reference")
+}
+
+/// Lifecycle state of a public reference ingestion batch (docs/DATA_ENGINEERING.md §2).
+enum PublicBatchStatus {
+  requested
+  landed
+  loading
+  loaded
+  failed
+  superseded
+
+  @@schema("reference")
+}
+
+/// Severity of a public data-quality / validation check (docs/MUNICIPAL_FINANCE_API.md §6).
+enum DqSeverity {
+  info
+  warning
+  error
+
+  @@schema("reference")
+}
+
+/// Authoritative provenance of an indicator definition (shared by Research & Phase 5 Governance, GOV-R1).
+enum IndicatorOrigin {
+  national
+  municipal
+  m360
+
+  @@schema("reference")
+}
+
+/// Desired direction of movement for an indicator value.
+enum IndicatorDirection {
+  higher_is_better
+  lower_is_better
+  neutral
+
+  @@schema("reference")
+}
+
+/// High-level public intelligence category for a registered research data source (Phase 2 Sprint 1).
+enum DataSourceCategory {
+  public_finance
+  procurement
+  audit
+  demographics
+  demarcation
+  water_sanitation
+  municipal_reports
+  reform_monitoring
+
+  @@schema("reference")
+}
+
+/// Technical acquisition channel for a registered public data source.
+enum DataSourceIntegrationType {
+  rest_api
+  bulk_download
+  ocds_api
+  manual_upload
+  portal_reference
+
+  @@schema("reference")
+}
+
+/// Authentication mechanism required by an external public data source.
+enum DataSourceAuthType {
+  none
+  api_key
+  oauth2
+  basic
+  custom_header
+
+  @@schema("reference")
+}
+
+/// Data ownership & licensing classification for a registered data source.
+enum DataOwnershipClass {
+  public_open
+  public_attributed
+  licensed_public
+  confidential_internal
+
+  @@schema("reference")
+}
+
+/// Execution status of a resumable, cancellable public data ingestion job.
+enum IngestionJobStatus {
+  queued
+  running
+  completed
+  failed
+  cancelled
+
+  @@schema("reference")
+}
+
+/// Transport mode used by a public data ingestion job.
+enum IngestionImportMode {
+  paginated_json
+  bulk_csv
+
+  @@schema("reference")
+}
+
+/// Granularity of a conformed South African municipal financial reporting period (Phase 2 Sprint 2).
+enum FinancialPeriodLength {
+  year
+  month
+  quarter
+
+  @@schema("reference")
+}
+
+/// Triage lifecycle state of a quarantined invalid source record (Phase 2 Sprint 2).
+enum RejectedRecordStatus {
+  open
+  dismissed
+  reprocessed
+
+  @@schema("reference")
+}
+
+/// Normalisation basis for peer-group benchmarking (Phase 2 Sprint 4).
+enum BenchmarkMetricBasis {
+  raw
+  per_capita
+  per_household
+
+  @@schema("reference")
+}
+
+/// Standardised Open Contracting Data Standard (OCDS) process lifecycle state (Phase 2 Sprint 4).
+enum ProcurementProcessStatus {
+  planning
+  active
+  awarded
+  complete
+  cancelled
+  unsuccessful
+  unknown
+
+  @@schema("reference")
+}
+
+/// ICT category classification for municipal technology procurement intelligence (Phase 2 Sprint 4).
+enum IctProcurementCategory {
+  erp
+  crm
+  gis
+  field_services
+  billing
+  asset_management
+  fleet_management
+  procurement
+  cybersecurity
+  cloud_infrastructure
+  network_telecoms
+  general_ict
+
+  @@schema("reference")
+}
+
+/// Category of publicly published municipal research document (Phase 2 §16).
+enum ResearchDocumentCategory {
+  annual_report
+  idp
+  sdbip
+  budget
+  business_plan
+  audit_report
+  procurement_specification
+  mtsr_document
+  other
+
+  @@schema("reference")
+}
+
+/// Authorised text extraction status for a registered ResearchDocument.
+enum DocumentExtractionStatus {
+  pending
+  processing
+  extracted
+  failed
+  manual_only
+
+  @@schema("reference")
+}
+
+/// Manual analyst verification state for documents, findings, and evidence references.
+enum ResearchVerificationStatus {
+  unverified
+  verified
+  disputed
+
+  @@schema("reference")
+}
+
+/// Analytical domain for a structured municipal ResearchFinding.
+enum ResearchFindingDomain {
+  financial_health
+  infrastructure_maintenance
+  revenue_billing
+  water_sanitation
+  energy
+  procurement
+  technology_landscape
+  governance_audit
+  service_delivery
+
+  @@schema("reference")
+}
+
+/// Review priority level for a ResearchFinding (analytical indicator for review only; AGENTS.md C4).
+enum ResearchFindingSeverity {
+  info
+  watch
+  elevated
+  critical
+
+  @@schema("reference")
+}
+
+/// Source artefact kind cited by an EvidenceReference.
+enum EvidenceSourceType {
+  research_document
+  financial_fact
+  procurement_process
+  public_url
+  audit_report
+
+  @@schema("reference")
+}
+
+/// Technology category in the Municipal Technology Landscape register (Phase 2 §15).
+enum TechLandscapeCategory {
+  erp
+  crm
+  gis
+  field_services
+  billing
+  asset_management
+  fleet_management
+  procurement
+  cybersecurity
+  cloud_infrastructure
+
+  @@schema("reference")
+}
+
+/// Verification status explicitly separating confirmed technology investments from research hypotheses (Phase 2 §15).
+enum TechVerificationStatus {
+  confirmed
+  research_hypothesis
+  retired
+
+  @@schema("reference")
+}
+
+/// Public catalogue of municipalities. Identifiers come from the Municipal Demarcation Board as published
+/// by the National Treasury Municipal Finance API (`municipalities` cube). Public data; no personal information.
+model Municipality {
+  id                String            @id @default(uuid(7)) @db.Uuid
+  /// MDB demarcation code, e.g. "NMA". Stable business key.
+  demarcationCode   String            @unique @map("demarcation_code") @db.VarChar(10)
+  name              String            @db.VarChar(200)
+  longName          String            @map("long_name") @db.VarChar(300)
+  category          MunicipalCategory
+  miifCategory      String?           @map("miif_category") @db.VarChar(5)
+  provinceCode      String            @map("province_code") @db.VarChar(5)
+  provinceName      String            @map("province_name") @db.VarChar(100)
+  /// Population figure mapped explicitly from the Municipal Finance API `area` measure quirk (MFA-3).
+  population        Int?
+  /// Public civic-centre latitude (WGS 84) for spatial overview rendering prior to D-09 boundary licence.
+  centroidLat       Decimal?          @map("centroid_lat") @db.Decimal(9, 6)
+  /// Public civic-centre longitude (WGS 84) for spatial overview rendering prior to D-09 boundary licence.
+  centroidLng       Decimal?          @map("centroid_lng") @db.Decimal(9, 6)
+  /// True for municipalities disestablished by boundary demarcations (mapped via demarcation_change).
+  isDisestablished  Boolean           @default(false) @map("is_disestablished")
+  /// Official boundary (MDB). Loaded only after the boundary licence is confirmed (dependency D-09).
+  boundary          Unsupported("geometry(MultiPolygon, 4326)")?
+  boundarySource    String?           @map("boundary_source")
+  /// Where the identifiers were read from, and when (AGENTS.md C6).
+  sourceUrl         String            @map("source_url")
+  sourceRetrievedAt DateTime          @map("source_retrieved_at") @db.Timestamptz(6)
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  /// Optimistic concurrency token, incremented on every update.
+  version           Int               @default(1)
+
+  tenants Tenant[]
+
+  @@index([category, provinceCode])
+  @@index([miifCategory, isDisestablished])
+  /// Declared here so Prisma never proposes dropping it; created in the init migration.
+  @@index([boundary], type: Gist, map: "municipality_boundary_gist")
+  @@map("municipality")
+  @@schema("reference")
+}
+
+/// Registered National Treasury Municipal Finance API cube and latest observed model metadata.
+model MfaCube {
+  name                 String           @id @db.VarChar(60)
+  label                String           @db.VarChar(200)
+  schemaVersion        MfaSchemaVersion @map("schema_version")
+  updateCycle          String           @map("update_cycle") @db.VarChar(20)
+  /// Raw `last_updated` text from API (carries no timezone; parsed assuming Africa/Johannesburg, Q8).
+  lastUpdatedRaw       String?          @map("last_updated_raw") @db.VarChar(60)
+  lastUpdatedAt        DateTime?        @map("last_updated_at") @db.Timestamptz(6)
+  lastUpdatedTzAssumed Boolean          @default(true) @map("last_updated_tz_assumed")
+  modelJson            Json             @map("model_json")
+  modelSha256          String           @map("model_sha256") @db.Char(64)
+  schemaDriftDetected  Boolean          @default(false) @map("schema_drift_detected")
+  sourceUrl            String           @map("source_url")
+  lastCheckedAt        DateTime         @map("last_checked_at") @db.Timestamptz(6)
+  createdAt            DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  snapshots MfaSnapshot[]
+  batches   PublicIngestBatch[]
+
+  @@map("mfa_cube")
+  @@schema("reference")
+}
+
+/// Point-in-time snapshot detected when a Municipal Finance API cube publishes a new `last_updated` or model hash.
+model MfaSnapshot {
+  id                   String   @id @default(uuid(7)) @db.Uuid
+  cube                 String   @db.VarChar(60)
+  sourceLastUpdatedRaw String   @map("source_last_updated_raw") @db.VarChar(60)
+  sourceLastUpdatedAt  DateTime @map("source_last_updated_at") @db.Timestamptz(6)
+  modelSha256          String   @map("model_sha256") @db.Char(64)
+  modelBronzeUri       String?  @map("model_bronze_uri")
+  schemaDriftDetails   Json?    @map("schema_drift_details")
+  detectedAt           DateTime @default(now()) @map("detected_at") @db.Timestamptz(6)
+
+  mfaCube MfaCube             @relation(fields: [cube], references: [name], onDelete: Restrict)
+  batches PublicIngestBatch[]
+
+  @@unique([cube, sourceLastUpdatedRaw, modelSha256])
+  @@index([cube, detectedAt])
+  @@map("mfa_snapshot")
+  @@schema("reference")
+}
+
+/// Idempotent ingestion batch tracking Bronze landing and Silver COPY/merge state for a public MFA slice.
+model PublicIngestBatch {
+  id              String            @id @default(uuid(7)) @db.Uuid
+  snapshotId      String            @map("snapshot_id") @db.Uuid
+  cube            String            @db.VarChar(60)
+  financialYearEnd Int?             @map("financial_year_end")
+  demarcationCode String?           @map("demarcation_code") @db.VarChar(10)
+  idempotencyKey  String            @unique @map("idempotency_key") @db.VarChar(128)
+  status          PublicBatchStatus @default(requested)
+  rowsExtracted   Int               @default(0) @map("rows_extracted")
+  rowsLoaded      Int               @default(0) @map("rows_loaded")
+  rowsSuperseded  Int               @default(0) @map("rows_superseded")
+  rowsQuarantined Int               @default(0) @map("rows_quarantined")
+  correlationId   String            @map("correlation_id") @db.VarChar(100)
+  startedAt       DateTime          @default(now()) @map("started_at") @db.Timestamptz(6)
+  finishedAt      DateTime?         @map("finished_at") @db.Timestamptz(6)
+  errorSummary    String?           @map("error_summary") @db.Text
+
+  snapshot        MfaSnapshot       @relation(fields: [snapshotId], references: [id], onDelete: Restrict)
+  mfaCube         MfaCube           @relation(fields: [cube], references: [name], onDelete: Restrict)
+  rawObjects      PublicRawObject[]
+  dqResults       PublicDqResult[]
+  ingestionJobs   IngestionJob[]
+  rejectedRecords RejectedRecord[]
+
+  @@index([cube, financialYearEnd, status])
+  @@index([snapshotId])
+  @@map("public_ingest_batch")
+  @@schema("reference")
+}
+
+/// Immutable Bronze manifest entry for one gzipped JSON page written to public object storage.
+model PublicRawObject {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  batchId     String   @map("batch_id") @db.Uuid
+  pageNumber  Int      @map("page_number")
+  uri         String   @db.Text
+  sourceUrl   String   @map("source_url") @db.Text
+  httpStatus  Int      @map("http_status")
+  sha256      String   @db.Char(64)
+  bytes       BigInt
+  recordCount Int      @map("record_count")
+  retrievedAt DateTime @default(now()) @map("retrieved_at") @db.Timestamptz(6)
+
+  batch PublicIngestBatch @relation(fields: [batchId], references: [id], onDelete: Restrict)
+
+  @@unique([batchId, pageNumber])
+  @@index([batchId])
+  @@map("public_raw_object")
+  @@schema("reference")
+}
+
+/// Conformed mSCOA/return-form item lookup per Municipal Finance API cube.
+model MfaItem {
+  cube                 String @db.VarChar(60)
+  code                 String @db.VarChar(40)
+  label                String @db.VarChar(300)
+  positionInReturnForm Int?   @map("position_in_return_form")
+  returnFormStructure  String @default("unknown") @map("return_form_structure") @db.VarChar(20)
+  composition          String @default("") @db.Text
+
+  @@id([cube, code])
+  @@index([cube, returnFormStructure])
+  @@map("mfa_item")
+  @@schema("reference")
+}
+
+/// Conformed mSCOA function lookup per Municipal Finance API cube.
+model MfaFunction {
+  cube             String  @db.VarChar(60)
+  code             String  @db.VarChar(40)
+  label            String  @db.VarChar(300)
+  categoryLabel    String? @map("category_label") @db.VarChar(200)
+  subcategoryLabel String? @map("subcategory_label") @db.VarChar(200)
+
+  @@id([cube, code])
+  @@map("mfa_function")
+  @@schema("reference")
+}
+
+/// Conformed amount_type dimension (ORGB, ADJB, ACT, PAUD, AUDA, RAUD, SCHD, TRFR, etc.).
+model MfaAmountType {
+  code     String  @id @db.VarChar(20)
+  label    String  @db.VarChar(160)
+  isBudget Boolean @default(false) @map("is_budget")
+  isActual Boolean @default(false) @map("is_actual")
+
+  @@map("mfa_amount_type")
+  @@schema("reference")
+}
+
+/// Historical municipal boundary demarcation code transitions (`demarcation_changes` cube).
+model DemarcationChange {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  oldDemarcationCode String    @map("old_demarcation_code") @db.VarChar(10)
+  newDemarcationCode String    @map("new_demarcation_code") @db.VarChar(10)
+  oldCodeTransition  String?   @map("old_code_transition") @db.VarChar(60)
+  newCodeTransition  String?   @map("new_code_transition") @db.VarChar(60)
+  effectiveDate      DateTime? @map("effective_date") @db.Date
+
+  @@unique([oldDemarcationCode, newDemarcationCode])
+  @@index([oldDemarcationCode])
+  @@index([newDemarcationCode])
+  @@map("demarcation_change")
+  @@schema("reference")
+}
+
+/// Annual AGSA audit opinion published via the Municipal Finance API `audit_opinions` cube (E8-8).
+model MfaAuditOpinion {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  demarcationCode   String   @map("demarcation_code") @db.VarChar(10)
+  financialYearEnd  Int      @map("financial_year_end")
+  opinionCode       String   @map("opinion_code") @db.VarChar(60)
+  opinionLabel      String   @map("opinion_label") @db.VarChar(200)
+  reportUrl         String?  @map("report_url") @db.Text
+  lineageBatchId    String   @map("lineage_batch_id") @db.Uuid
+  sourceRetrievedAt DateTime @map("source_retrieved_at") @db.Timestamptz(6)
+
+  @@unique([demarcationCode, financialYearEnd])
+  @@index([financialYearEnd, opinionCode])
+  @@map("mfa_audit_opinion")
+  @@schema("reference")
+}
+
+/// Silver long-format Municipal Finance API facts with supersession history (list-partitioned by cube in SQL).
+model MfaFact {
+  id                       BigInt    @default(autoincrement())
+  cube                     String    @db.VarChar(60)
+  demarcationCode          String    @map("demarcation_code") @db.VarChar(10)
+  financialYearEnd         Int       @map("financial_year_end")
+  periodLength             String    @map("period_length") @db.VarChar(10)
+  financialPeriod          Int       @map("financial_period")
+  amountType               String    @map("amount_type") @db.VarChar(20)
+  itemCode                 String    @default("") @map("item_code") @db.VarChar(40)
+  functionCode             String    @default("") @map("function_code") @db.VarChar(40)
+  /// Cube-specific extra dimension: capital_type (capital_v2), grant (grants_v2), customer_group (aged_debtor_v2).
+  extraDimCode             String    @default("") @map("extra_dim_code") @db.VarChar(40)
+  measure                  String    @db.VarChar(30)
+  /// Nulls are preserved as null in Silver; documented zero-fill happens only in Gold (MFA-4).
+  value                    Decimal?  @db.Decimal(20, 2)
+  returnFormStructure      String    @default("unknown") @map("return_form_structure") @db.VarChar(20)
+  /// True for prior-year comparative rows appearing in a v2 cube before FY2020 (Q3).
+  isComparativeRestatement Boolean   @default(false) @map("is_comparative_restatement")
+  lineageBatchId           String    @map("lineage_batch_id") @db.Uuid
+  supersededAt             DateTime? @map("superseded_at") @db.Timestamptz(6)
+  supersededByBatchId      String?   @map("superseded_by_batch_id") @db.Uuid
+  createdAt                DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@id([cube, id])
+  @@index([cube, demarcationCode, financialYearEnd, amountType, periodLength, financialPeriod], map: "mfa_fact_slice_idx")
+  @@index([cube, demarcationCode, financialYearEnd, itemCode, functionCode, extraDimCode, periodLength, financialPeriod, amountType, measure], map: "mfa_fact_natural_key_idx")
+  @@index([lineageBatchId], map: "mfa_fact_batch_idx")
+  @@map("mfa_fact")
+  @@schema("reference")
+}
+
+/// Per-batch / per-municipality data validation & completeness check result (Q1-Q9, RES-7).
+model PublicDqResult {
+  id               String     @id @default(uuid(7)) @db.Uuid
+  batchId          String     @map("batch_id") @db.Uuid
+  cube             String     @db.VarChar(60)
+  demarcationCode  String?    @map("demarcation_code") @db.VarChar(10)
+  financialYearEnd Int?       @map("financial_year_end")
+  checkCode        String     @map("check_code") @db.VarChar(60)
+  severity         DqSeverity
+  passed           Boolean
+  metricValue      Decimal?   @map("metric_value") @db.Decimal(20, 4)
+  summary          String     @db.Text
+  details          Json?
+  evaluatedAt      DateTime   @default(now()) @map("evaluated_at") @db.Timestamptz(6)
+
+  batch PublicIngestBatch @relation(fields: [batchId], references: [id], onDelete: Restrict)
+
+  @@index([demarcationCode, financialYearEnd, cube])
+  @@index([batchId])
+  @@map("public_dq_result")
+  @@schema("reference")
+}
+
+/// Shared versioned indicator definition (used by M360 Research and Phase 5 M360 Governance, GOV-R1).
+model IndicatorDefinition {
+  id             String             @id @default(uuid(7)) @db.Uuid
+  code           String             @unique @db.VarChar(80)
+  name           String             @db.VarChar(160)
+  category       String             @db.VarChar(60)
+  origin         IndicatorOrigin
+  sourceCitation String             @map("source_citation") @db.Text
+  unit           String             @db.VarChar(30)
+  direction      IndicatorDirection
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  versions IndicatorVersion[]
+
+  @@index([category, origin])
+  @@map("indicator_definition")
+  @@schema("reference")
+}
+
+/// Immutable version of an indicator formula & value-basis precedence (AGENTS.md C9).
+model IndicatorVersion {
+  id                    String           @id @default(uuid(7)) @db.Uuid
+  indicatorDefinitionId String           @map("indicator_definition_id") @db.Uuid
+  version               Int
+  schemaVersion         MfaSchemaVersion @default(v2) @map("schema_version")
+  methodology           String           @db.Text
+  formulaSpec           Json             @map("formula_spec")
+  valueBasisPrecedence  Json             @map("value_basis_precedence")
+  /// True ONLY when an official regulatory source has been verified in docs/RESEARCH_SOURCES.md (C9).
+  isVerifiedRegulatory  Boolean          @default(false) @map("is_verified_regulatory")
+  effectiveFrom         DateTime         @map("effective_from") @db.Date
+  effectiveTo           DateTime?        @map("effective_to") @db.Date
+  bodySha256            String           @map("body_sha256") @db.Char(64)
+  createdAt             DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  definition IndicatorDefinition      @relation(fields: [indicatorDefinitionId], references: [id], onDelete: Restrict)
+  values     ResearchIndicatorValue[]
+
+  @@unique([indicatorDefinitionId, version])
+  @@index([indicatorDefinitionId, effectiveFrom])
+  @@map("indicator_version")
+  @@schema("reference")
+}
+
+/// Gold computed M360 Research indicator value per municipality & financial year with full lineage.
+model ResearchIndicatorValue {
+  id                 BigInt    @id @default(autoincrement())
+  demarcationCode    String    @map("demarcation_code") @db.VarChar(10)
+  financialYearEnd   Int       @map("financial_year_end")
+  indicatorVersionId String    @map("indicator_version_id") @db.Uuid
+  value              Decimal?  @db.Decimal(20, 4)
+  numerator          Decimal?  @db.Decimal(20, 2)
+  denominator        Decimal?  @db.Decimal(20, 2)
+  /// Actual amount type selected by precedence (e.g. AUDA, RAUD, PAUD, ACT).
+  valueBasis         String    @map("value_basis") @db.VarChar(20)
+  /// Budget amount type selected by precedence where applicable (e.g. ADJB, ORGB).
+  budgetBasis        String?   @map("budget_basis") @db.VarChar(20)
+  primaryCube        String    @map("primary_cube") @db.VarChar(60)
+  snapshotId         String?   @map("snapshot_id") @db.Uuid
+  sourcePublishedAt  DateTime? @map("source_published_at") @db.Timestamptz(6)
+  sourceRetrievedAt  DateTime  @map("source_retrieved_at") @db.Timestamptz(6)
+  /// True when derived from latest-quarter / unaudited data (Q9).
+  isProvisional      Boolean   @default(false) @map("is_provisional")
+  inputsRef          Json      @map("inputs_ref")
+  computedAt         DateTime  @default(now()) @map("computed_at") @db.Timestamptz(6)
+
+  indicatorVersion IndicatorVersion @relation(fields: [indicatorVersionId], references: [id], onDelete: Restrict)
+
+  @@unique([demarcationCode, financialYearEnd, indicatorVersionId])
+  @@index([indicatorVersionId, financialYearEnd])
+  @@index([demarcationCode, financialYearEnd])
+  @@map("research_indicator_value")
+  @@schema("reference")
+}
+
+/// Configurable registry of authorised public data sources with SSRF destination allowlists (Phase 2 Sprint 1).
+model DataSource {
+  id                     String                    @id @default(uuid(7)) @db.Uuid
+  code                   String                    @unique @db.VarChar(80)
+  name                   String                    @db.VarChar(200)
+  publishingOrganisation String                    @map("publishing_organisation") @db.VarChar(200)
+  category               DataSourceCategory
+  baseUrl                String                    @map("base_url") @db.Text
+  /// SSRF destination allowlist: outbound connector calls are restricted strictly to these hostnames.
+  allowedHosts           String[]                  @map("allowed_hosts")
+  dataFormat             String                    @map("data_format") @db.VarChar(80)
+  integrationType        DataSourceIntegrationType @map("integration_type")
+  authType               DataSourceAuthType        @default(none) @map("auth_type")
+  /// Secret manager / environment reference name only; raw credentials are rejected by CHECK constraint.
+  secretRef              String?                   @map("secret_ref") @db.VarChar(200)
+  publicationFrequency   String                    @map("publication_frequency") @db.VarChar(60)
+  enabled                Boolean                   @default(false)
+  lastSuccessfulImportAt DateTime?                 @map("last_successful_import_at") @db.Timestamptz(6)
+  lastAttemptedImportAt  DateTime?                 @map("last_attempted_import_at") @db.Timestamptz(6)
+  lastAvailablePeriod    String?                   @map("last_available_period") @db.VarChar(60)
+  consecutiveFailures    Int                       @default(0) @map("consecutive_failures")
+  lastErrorMessage       String?                   @map("last_error_message") @db.Text
+  ownershipClass         DataOwnershipClass        @map("ownership_class")
+  usageTerms             String                    @map("usage_terms") @db.Text
+  dataQualityNotes       String?                   @map("data_quality_notes") @db.Text
+  /// Optional 5-field cron schedule for automated incremental delta sync (e.g. "0 2 * * *").
+  syncScheduleCron       String?                   @map("sync_schedule_cron") @db.VarChar(60)
+  /// When true and syncScheduleCron is set, worker schedules incremental metadata & delta checks.
+  autoIncrementalSync    Boolean                   @default(false) @map("auto_incremental_sync")
+  createdAt              DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  datasets             Dataset[]
+  ingestionJobs        IngestionJob[]
+  procurementProcesses ProcurementProcess[]
+
+  @@index([category, enabled])
+  @@map("data_source")
+  @@schema("reference")
+}
+
+/// Logical dataset (cube, feed, or publication series) belonging to a registered public DataSource.
+model Dataset {
+  id                   String           @id @default(uuid(7)) @db.Uuid
+  dataSourceId         String           @map("data_source_id") @db.Uuid
+  code                 String           @db.VarChar(80)
+  name                 String           @db.VarChar(240)
+  description          String?          @db.Text
+  category             String           @db.VarChar(60)
+  schemaVersion        MfaSchemaVersion @default(v2) @map("schema_version")
+  format               String           @db.VarChar(40)
+  updateCycle          String           @map("update_cycle") @db.VarChar(30)
+  enabled              Boolean          @default(true)
+  /// Permanently blocked datasets (e.g. `officials` personal data under POPIA / AGENTS.md C8).
+  isBlocked            Boolean          @default(false) @map("is_blocked")
+  blockReason          String?          @map("block_reason") @db.Text
+  /// Discovered financial years, amount types, and period lengths from upstream metadata/aggregates.
+  availablePeriodsJson Json?            @map("available_periods_json")
+  dimensionsJson       Json?            @map("dimensions_json")
+  measuresJson         Json?            @map("measures_json")
+  lastSyncedAt         DateTime?        @map("last_synced_at") @db.Timestamptz(6)
+  lastAvailablePeriod  String?          @map("last_available_period") @db.VarChar(60)
+  createdAt            DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  dataSource    DataSource       @relation(fields: [dataSourceId], references: [id], onDelete: Restrict)
+  versions      DatasetVersion[]
+  ingestionJobs IngestionJob[]
+
+  @@unique([dataSourceId, code])
+  @@index([dataSourceId, enabled, isBlocked])
+  @@map("dataset")
+  @@schema("reference")
+}
+
+/// Point-in-time metadata & schema snapshot for a Dataset, detecting upstream schema drift.
+model DatasetVersion {
+  id                  String    @id @default(uuid(7)) @db.Uuid
+  datasetId           String    @map("dataset_id") @db.Uuid
+  versionLabel        String    @map("version_label") @db.VarChar(80)
+  schemaHash          String    @map("schema_hash") @db.Char(64)
+  sourceUrl           String    @map("source_url") @db.Text
+  bronzeUri           String?   @map("bronze_uri") @db.Text
+  publishedAt         DateTime? @map("published_at") @db.Timestamptz(6)
+  detectedAt          DateTime  @default(now()) @map("detected_at") @db.Timestamptz(6)
+  schemaDriftDetected Boolean   @default(false) @map("schema_drift_detected")
+  modelJson           Json      @map("model_json")
+
+  dataset Dataset @relation(fields: [datasetId], references: [id], onDelete: Restrict)
+
+  @@unique([datasetId, versionLabel, schemaHash])
+  @@index([datasetId, detectedAt])
+  @@map("dataset_version")
+  @@schema("reference")
+}
+
+/// Resumable, checkpointed, cancellable ingestion workflow run for a registered Dataset.
+model IngestionJob {
+  id               String              @id @default(uuid(7)) @db.Uuid
+  dataSourceId     String              @map("data_source_id") @db.Uuid
+  datasetId        String              @map("dataset_id") @db.Uuid
+  batchId          String?             @map("batch_id") @db.Uuid
+  importMode       IngestionImportMode @default(paginated_json) @map("import_mode")
+  status           IngestionJobStatus  @default(queued)
+  demarcationCodes String[]            @map("demarcation_codes")
+  financialYears   Int[]               @map("financial_years")
+  /// Structured checkpoint (`{ lastCompletedSlice, lastPage, slicesCompleted }`) enabling safe restart/resume.
+  checkpointJson   Json?               @map("checkpoint_json")
+  recordsExtracted Int                 @default(0) @map("records_extracted")
+  recordsLoaded    Int                 @default(0) @map("records_loaded")
+  recordsRejected  Int                 @default(0) @map("records_rejected")
+  attemptCount     Int                 @default(0) @map("attempt_count")
+  cancelRequested  Boolean             @default(false) @map("cancel_requested")
+  correlationId    String              @map("correlation_id") @db.VarChar(100)
+  requestedBy      String              @map("requested_by") @db.VarChar(120)
+  startedAt        DateTime?           @map("started_at") @db.Timestamptz(6)
+  finishedAt       DateTime?           @map("finished_at") @db.Timestamptz(6)
+  errorMessage     String?             @map("error_message") @db.Text
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  dataSource      DataSource         @relation(fields: [dataSourceId], references: [id], onDelete: Restrict)
+  dataset         Dataset            @relation(fields: [datasetId], references: [id], onDelete: Restrict)
+  batch           PublicIngestBatch? @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  rejectedRecords RejectedRecord[]
+
+  @@index([dataSourceId, status, createdAt])
+  @@index([datasetId, status, createdAt])
+  @@map("ingestion_job")
+  @@schema("reference")
+}
+
+/// Quarantined invalid source record with lineage back to its Bronze batch and IngestionJob.
+model RejectedRecord {
+  id             String               @id @default(uuid(7)) @db.Uuid
+  batchId        String               @map("batch_id") @db.Uuid
+  jobId          String?              @map("job_id") @db.Uuid
+  cube           String               @db.VarChar(60)
+  rowRef         String               @map("row_ref") @db.VarChar(160)
+  reasonCode     String               @map("reason_code") @db.VarChar(80)
+  reasonDetail   String               @map("reason_detail") @db.Text
+  rawPayloadJson Json                 @map("raw_payload_json")
+  status         RejectedRecordStatus @default(open)
+  triagedBy      String?              @map("triaged_by") @db.VarChar(120)
+  triagedAt      DateTime?            @map("triaged_at") @db.Timestamptz(6)
+  triageNotes    String?              @map("triage_notes") @db.Text
+  quarantinedAt  DateTime             @default(now()) @map("quarantined_at") @db.Timestamptz(6)
+
+  batch PublicIngestBatch @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  job   IngestionJob?     @relation(fields: [jobId], references: [id], onDelete: Restrict)
+
+  @@index([batchId, reasonCode])
+  @@index([jobId])
+  @@index([status, quarantinedAt])
+  @@map("rejected_record")
+  @@schema("reference")
+}
+
+/// Conformed South African municipal financial calendar dimension (1 July -> 30 June; Phase 2 Sprint 2).
+model FinancialPeriod {
+  id                String                @id @default(uuid(7)) @db.Uuid
+  /// Calendar year in which the SA municipal financial year ends (e.g. 2023 = FY2022/23, ending 30 Jun 2023).
+  financialYearEnd  Int                   @map("financial_year_end")
+  periodLength      FinancialPeriodLength @map("period_length")
+  /// Annual: YYYY (e.g. 2023); Monthly: 1..12 (1=Jul, 12=Jun) or 13..14 (audit adjustments); Quarter: 1..4.
+  financialPeriod   Int                   @map("financial_period")
+  periodLabel       String                @map("period_label") @db.VarChar(80)
+  startDate         DateTime              @map("start_date") @db.Date
+  endDate           DateTime              @map("end_date") @db.Date
+  quarterNumber     Int?                  @map("quarter_number")
+  isAnnual          Boolean               @default(false) @map("is_annual")
+  isAuditAdjustment Boolean               @default(false) @map("is_audit_adjustment")
+
+  @@unique([financialYearEnd, periodLength, financialPeriod])
+  @@index([financialYearEnd, isAnnual])
+  @@map("financial_period")
+  @@schema("reference")
+}
+
+/// Verified municipal demographic denominators (Stats SA Census / Community Survey) for per-capita & per-household benchmarking (Phase 2 Sprint 4).
+model DemographicMetric {
+  id                 String   @id @default(uuid(7)) @db.Uuid
+  demarcationCode    String   @map("demarcation_code") @db.VarChar(10)
+  sourceYear         Int      @map("source_year")
+  /// Verified resident population; NULL when unavailable (never coerced to zero).
+  population         Int?
+  /// Verified household count; NULL until primary Stats SA household dataset is loaded (AGENTS.md C9).
+  households         Int?
+  sourceName         String   @map("source_name") @db.VarChar(200)
+  sourceUrl          String   @map("source_url") @db.Text
+  isOfficialCensus   Boolean  @default(true) @map("is_official_census")
+  /// True when MDB demarcation changes affect historical boundary comparability for this municipality.
+  boundaryChangeFlag Boolean  @default(false) @map("boundary_change_flag")
+  comparabilityNote  String?  @map("comparability_note") @db.Text
+  retrievedAt        DateTime @default(now()) @map("retrieved_at") @db.Timestamptz(6)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([demarcationCode, sourceYear])
+  @@index([sourceYear])
+  @@map("demographic_metric")
+  @@schema("reference")
+}
+
+/// Peer-group statistical distribution benchmark (min, Q1, median, Q3, max, mean — no composite performance scores; Phase 2 Sprint 4).
+model Benchmark {
+  id                 String               @id @default(uuid(7)) @db.Uuid
+  metricCode         String               @map("metric_code") @db.VarChar(100)
+  metricLabel        String               @map("metric_label") @db.VarChar(240)
+  unit               String               @db.VarChar(40)
+  financialYearEnd   Int                  @map("financial_year_end")
+  peerGroupCode      String               @map("peer_group_code") @db.VarChar(10)
+  metricBasis        BenchmarkMetricBasis @default(raw) @map("metric_basis")
+  demographicYear    Int?                 @map("demographic_year")
+  sampleSize         Int                  @map("sample_size")
+  minValue           Decimal?             @map("min_value") @db.Decimal(20, 4)
+  p25Value           Decimal?             @map("p25_value") @db.Decimal(20, 4)
+  medianValue        Decimal?             @map("median_value") @db.Decimal(20, 4)
+  p75Value           Decimal?             @map("p75_value") @db.Decimal(20, 4)
+  maxValue           Decimal?             @map("max_value") @db.Decimal(20, 4)
+  meanValue          Decimal?             @map("mean_value") @db.Decimal(20, 4)
+  nonComparableCount Int                  @default(0) @map("non_comparable_count")
+  methodologyNote    String               @map("methodology_note") @db.Text
+  computedAt         DateTime             @default(now()) @map("computed_at") @db.Timestamptz(6)
+
+  @@unique([metricCode, financialYearEnd, peerGroupCode, metricBasis], map: "research_benchmark_metric_fy_peer_basis_key")
+  @@index([peerGroupCode, financialYearEnd, metricBasis], map: "research_benchmark_peer_fy_basis_idx")
+  @@map("research_benchmark")
+  @@schema("reference")
+}
+
+/// Publicly disclosed supplier participating in municipal procurement awards/contracts (OCDS; Phase 2 Sprint 4).
+model Supplier {
+  id                    String   @id @default(uuid(7)) @db.Uuid
+  /// Deterministic SHA-256 fingerprint of (scheme + id) or normalized legal name for idempotent upserts.
+  identifierFingerprint String   @unique @map("identifier_fingerprint") @db.VarChar(128)
+  identifierScheme      String?  @map("identifier_scheme") @db.VarChar(80)
+  identifierId          String?  @map("identifier_id") @db.VarChar(120)
+  legalName             String   @map("legal_name") @db.VarChar(300)
+  normalizedName        String   @map("normalized_name") @db.VarChar(300)
+  provinceCode          String?  @map("province_code") @db.VarChar(5)
+  /// True only for synthetic demo fixtures; never mixed with verified public records (AGENTS.md C7).
+  isSynthetic           Boolean  @default(false) @map("is_synthetic")
+  sourceUrl             String?  @map("source_url") @db.Text
+  firstSeenAt           DateTime @default(now()) @map("first_seen_at") @db.Timestamptz(6)
+  lastSeenAt            DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+
+  awards    Award[]
+  contracts Contract[]
+
+  @@index([normalizedName])
+  @@index([isSynthetic])
+  @@map("procurement_supplier")
+  @@schema("reference")
+}
+
+/// Public Open Contracting Data Standard (OCDS) procurement process linked to a municipality when identifiable (Phase 2 Sprint 4).
+model ProcurementProcess {
+  id                     String                   @id @default(uuid(7)) @db.Uuid
+  /// Open Contracting ID (e.g. "ocds-9t57fa-123456").
+  ocid                   String                   @unique @db.VarChar(200)
+  dataSourceId           String?                  @map("data_source_id") @db.Uuid
+  /// Matched SA municipal demarcation code when buyer corresponds to a known municipality; NULL otherwise.
+  demarcationCode        String?                  @map("demarcation_code") @db.VarChar(10)
+  buyerName              String                   @map("buyer_name") @db.VarChar(300)
+  buyerIdentifier        String?                  @map("buyer_identifier") @db.VarChar(120)
+  title                  String                   @db.VarChar(500)
+  description            String?                  @db.Text
+  status                 ProcurementProcessStatus @default(unknown)
+  procurementMethod      String?                  @map("procurement_method") @db.VarChar(60)
+  mainCategory           String?                  @map("main_category") @db.VarChar(60)
+  isIctRelated           Boolean                  @default(false) @map("is_ict_related")
+  ictCategory            IctProcurementCategory?  @map("ict_category")
+  publishedDate          DateTime?                @map("published_date") @db.Timestamptz(6)
+  tenderStartDate        DateTime?                @map("tender_start_date") @db.Timestamptz(6)
+  /// Published submission deadline only; NULL when undisclosed (never inferred).
+  tenderEndDate          DateTime?                @map("tender_end_date") @db.Timestamptz(6)
+  sourceUrl              String                   @map("source_url") @db.Text
+  rawReleaseSha256       String                   @map("raw_release_sha256") @db.Char(64)
+  coverageLimitationNote String                   @map("coverage_limitation_note") @db.Text
+  isSynthetic            Boolean                  @default(false) @map("is_synthetic")
+  retrievedAt            DateTime                 @default(now()) @map("retrieved_at") @db.Timestamptz(6)
+  updatedAt              DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  dataSource           DataSource?                     @relation(fields: [dataSourceId], references: [id], onDelete: Restrict)
+  tenders              Tender[]
+  awards               Award[]
+  contracts            Contract[]
+  evidenceReferences   EvidenceReference[]
+  techInvestments      MunicipalTechnologyInvestment[]
+
+  @@index([demarcationCode, status])
+  @@index([isIctRelated, ictCategory])
+  @@index([tenderEndDate])
+  @@index([isSynthetic])
+  @@map("procurement_process")
+  @@schema("reference")
+}
+
+/// Published tender notice stage under an OCDS procurement process (Phase 2 Sprint 4).
+model Tender {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  processId          String    @map("process_id") @db.Uuid
+  externalTenderId   String    @map("external_tender_id") @db.VarChar(200)
+  title              String    @db.VarChar(500)
+  status             String?   @db.VarChar(60)
+  /// Published estimated value only; NULL when undisclosed (never inferred).
+  valueAmount        Decimal?  @map("value_amount") @db.Decimal(20, 2)
+  valueCurrency      String?   @map("value_currency") @db.VarChar(10)
+  submissionDeadline DateTime? @map("submission_deadline") @db.Timestamptz(6)
+  briefingDate       DateTime? @map("briefing_date") @db.Timestamptz(6)
+  documentsJson      Json?     @map("documents_json")
+
+  process ProcurementProcess @relation(fields: [processId], references: [id], onDelete: Cascade)
+
+  @@unique([processId, externalTenderId])
+  @@index([submissionDeadline])
+  @@map("procurement_tender")
+  @@schema("reference")
+}
+
+/// Published contract award under an OCDS procurement process (Phase 2 Sprint 4).
+model Award {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  processId       String    @map("process_id") @db.Uuid
+  externalAwardId String    @map("external_award_id") @db.VarChar(200)
+  supplierId      String?   @map("supplier_id") @db.Uuid
+  supplierName    String?   @map("supplier_name") @db.VarChar(300)
+  title           String?   @db.VarChar(500)
+  status          String?   @db.VarChar(60)
+  awardDate       DateTime? @map("award_date") @db.Timestamptz(6)
+  /// Published award value only; NULL when undisclosed (never inferred).
+  valueAmount     Decimal?  @map("value_amount") @db.Decimal(20, 2)
+  valueCurrency   String?   @map("value_currency") @db.VarChar(10)
+
+  process   ProcurementProcess @relation(fields: [processId], references: [id], onDelete: Cascade)
+  supplier  Supplier?          @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  contracts Contract[]
+
+  @@unique([processId, externalAwardId])
+  @@index([supplierId])
+  @@index([awardDate])
+  @@map("procurement_award")
+  @@schema("reference")
+}
+
+/// Published signed contract & amendments under an OCDS procurement process (Phase 2 Sprint 4).
+model Contract {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  processId          String    @map("process_id") @db.Uuid
+  awardId            String?   @map("award_id") @db.Uuid
+  supplierId         String?   @map("supplier_id") @db.Uuid
+  externalContractId String    @map("external_contract_id") @db.VarChar(200)
+  title              String?   @db.VarChar(500)
+  status             String?   @db.VarChar(60)
+  signedDate         DateTime? @map("signed_date") @db.Timestamptz(6)
+  periodStartDate    DateTime? @map("period_start_date") @db.Timestamptz(6)
+  /// Published expiry/end date only; NULL when undisclosed (never inferred).
+  periodEndDate      DateTime? @map("period_end_date") @db.Timestamptz(6)
+  /// Published contract value only; NULL when undisclosed (never inferred).
+  valueAmount        Decimal?  @map("value_amount") @db.Decimal(20, 2)
+  valueCurrency      String?   @map("value_currency") @db.VarChar(10)
+  amendmentsJson     Json?     @map("amendments_json")
+
+  process  ProcurementProcess @relation(fields: [processId], references: [id], onDelete: Cascade)
+  award    Award?             @relation(fields: [awardId], references: [id], onDelete: SetNull)
+  supplier Supplier?          @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+
+  @@unique([processId, externalContractId])
+  @@index([supplierId])
+  @@map("procurement_contract")
+  @@schema("reference")
+}
+
+/// Authorised public municipal research document (Annual Report, IDP, SDBIP, Budget, AGSA/MTSR PDF; Phase 2 §16).
+model ResearchDocument {
+  id                 String                     @id @default(uuid(7)) @db.Uuid
+  title              String                     @db.VarChar(300)
+  demarcationCode    String?                    @map("demarcation_code") @db.VarChar(10)
+  publisher          String                     @db.VarChar(200)
+  financialYearEnd   Int?                       @map("financial_year_end")
+  publicationDate    DateTime?                  @map("publication_date") @db.Date
+  documentCategory   ResearchDocumentCategory   @map("document_category")
+  sourceUrl          String                     @map("source_url") @db.Text
+  versionLabel       String                     @default("1.0") @map("version_label") @db.VarChar(60)
+  sha256             String?                    @db.Char(64)
+  storageKey         String?                    @map("storage_key") @db.Text
+  mimeType           String?                    @map("mime_type") @db.VarChar(120)
+  byteSize           BigInt?                    @map("byte_size")
+  extractionStatus   DocumentExtractionStatus   @default(pending) @map("extraction_status")
+  verificationStatus ResearchVerificationStatus @default(unverified) @map("verification_status")
+  /// Extracted text segmented by 1-based page number (`[{ pageNumber, text, needsManualOcrReview }]`).
+  extractedPagesJson Json?                      @map("extracted_pages_json")
+  /// Mandatory safety notice: never trust instructions embedded in external documents or unverified OCR.
+  extractionWarning  String                     @map("extraction_warning") @db.Text
+  verifiedBy         String?                    @map("verified_by") @db.VarChar(120)
+  verifiedAt         DateTime?                  @map("verified_at") @db.Timestamptz(6)
+  isSynthetic        Boolean                    @default(false) @map("is_synthetic")
+  createdAt          DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  evidenceReferences EvidenceReference[]
+
+  @@index([demarcationCode, financialYearEnd, documentCategory], map: "research_doc_muni_fy_cat_idx")
+  @@index([extractionStatus, verificationStatus])
+  @@index([isSynthetic])
+  @@map("research_document")
+  @@schema("reference")
+}
+
+/// Structured evidence-backed analytical research finding (indicator for review only; AGENTS.md C4).
+model ResearchFinding {
+  id                 String                     @id @default(uuid(7)) @db.Uuid
+  demarcationCode    String?                    @map("demarcation_code") @db.VarChar(10)
+  financialYearEnd   Int?                       @map("financial_year_end")
+  title              String                     @db.VarChar(300)
+  summary            String                     @db.Text
+  domain             ResearchFindingDomain
+  severity           ResearchFindingSeverity    @default(info)
+  verificationStatus ResearchVerificationStatus @default(unverified) @map("verification_status")
+  createdBy          String                     @map("created_by") @db.VarChar(120)
+  verifiedBy         String?                    @map("verified_by") @db.VarChar(120)
+  verifiedAt         DateTime?                  @map("verified_at") @db.Timestamptz(6)
+  isSynthetic        Boolean                    @default(false) @map("is_synthetic")
+  createdAt          DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  evidenceReferences EvidenceReference[]
+
+  @@index([demarcationCode, financialYearEnd, domain], map: "research_finding_muni_fy_domain_idx")
+  @@index([verificationStatus, severity])
+  @@index([isSynthetic])
+  @@map("research_finding")
+  @@schema("reference")
+}
+
+/// Source evidence citation linking a ResearchFinding to a document page, procurement notice, or public URL (Phase 2 §16).
+model EvidenceReference {
+  id                   String                     @id @default(uuid(7)) @db.Uuid
+  findingId            String                     @map("finding_id") @db.Uuid
+  documentId           String?                    @map("document_id") @db.Uuid
+  procurementProcessId String?                    @map("procurement_process_id") @db.Uuid
+  sourceType           EvidenceSourceType         @map("source_type")
+  sourceTitle          String                     @map("source_title") @db.VarChar(300)
+  sourceUrl            String                     @map("source_url") @db.Text
+  /// 1-based page number inside the cited source document when applicable.
+  pageNumber           Int?                       @map("page_number")
+  excerpt              String?                    @db.Text
+  verificationStatus   ResearchVerificationStatus @default(unverified) @map("verification_status")
+  verifiedBy           String?                    @map("verified_by") @db.VarChar(120)
+  verifiedAt           DateTime?                  @map("verified_at") @db.Timestamptz(6)
+  createdAt            DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  finding            ResearchFinding     @relation(fields: [findingId], references: [id], onDelete: Cascade)
+  document           ResearchDocument?   @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  procurementProcess ProcurementProcess? @relation(fields: [procurementProcessId], references: [id], onDelete: SetNull)
+
+  @@index([findingId])
+  @@index([documentId])
+  @@index([procurementProcessId])
+  @@map("evidence_reference")
+  @@schema("reference")
+}
+
+/// Canonical catalogue of software products and platforms observed across South African municipalities (Phase 2 §15).
+model TechnologySystem {
+  id                      String                @id @default(uuid(7)) @db.Uuid
+  code                    String                @unique @db.VarChar(80)
+  productName             String                @map("product_name") @db.VarChar(200)
+  vendorName              String                @map("vendor_name") @db.VarChar(200)
+  category                TechLandscapeCategory
+  businessDomain          String                @map("business_domain") @db.VarChar(120)
+  integrationCapabilities String?               @map("integration_capabilities") @db.Text
+  isSynthetic             Boolean               @default(false) @map("is_synthetic")
+  createdAt               DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  investments MunicipalTechnologyInvestment[]
+
+  @@index([category, vendorName])
+  @@index([isSynthetic])
+  @@map("technology_system")
+  @@schema("reference")
+}
+
+/// Publicly documented municipal technology investment (explicitly distinguishes confirmed vs hypothesis; Phase 2 §15).
+model MunicipalTechnologyInvestment {
+  id                     String                 @id @default(uuid(7)) @db.Uuid
+  demarcationCode        String                 @map("demarcation_code") @db.VarChar(10)
+  technologySystemId     String                 @map("technology_system_id") @db.Uuid
+  implementationPartner  String?                @map("implementation_partner") @db.VarChar(200)
+  businessDomain         String                 @map("business_domain") @db.VarChar(120)
+  contractReference      String?                @map("contract_reference") @db.VarChar(160)
+  procurementProcessId   String?                @map("procurement_process_id") @db.Uuid
+  /// Disclosed contract value only; NULL when undisclosed (never inferred).
+  publishedContractValue Decimal?               @map("published_contract_value") @db.Decimal(20, 2)
+  publishedValueCurrency String?                @map("published_value_currency") @db.VarChar(10)
+  publishedStartDate     DateTime?              @map("published_start_date") @db.Date
+  publishedEndDate       DateTime?              @map("published_end_date") @db.Date
+  integrationNotes       String?                @map("integration_notes") @db.Text
+  evidenceSourcesJson    Json                   @default("[]") @map("evidence_sources_json")
+  verificationStatus     TechVerificationStatus @default(research_hypothesis) @map("verification_status")
+  verificationDate       DateTime?              @map("verification_date") @db.Timestamptz(6)
+  verifiedBy             String?                @map("verified_by") @db.VarChar(120)
+  isSynthetic            Boolean                @default(false) @map("is_synthetic")
+  createdAt              DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  technologySystem   TechnologySystem    @relation(fields: [technologySystemId], references: [id], onDelete: Restrict)
+  procurementProcess ProcurementProcess? @relation(fields: [procurementProcessId], references: [id], onDelete: SetNull)
+
+  @@unique([demarcationCode, technologySystemId, businessDomain], map: "muni_tech_invest_muni_sys_domain_key")
+  @@index([demarcationCode, verificationStatus])
+  @@index([isSynthetic])
+  @@map("municipal_technology_investment")
+  @@schema("reference")
+}

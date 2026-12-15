@@ -1,0 +1,42 @@
+{
+  "name": "@m360/telemetry",
+  "version": "0.0.0",
+  "private": true,
+  "description": "OpenTelemetry tracing, Prometheus metrics exposition, and trace-log correlation for Municipal360 API and workers (OBS-1, E1-5).",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src",
+    "test": "jest --config jest.config.cjs --coverage"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "1.10.0",
+    "@opentelemetry/context-async-hooks": "3.1.2",
+    "@opentelemetry/exporter-prometheus": "0.302.0",
+    "@opentelemetry/exporter-trace-otlp-http": "0.302.0",
+    "@opentelemetry/instrumentation": "0.302.0",
+    "@opentelemetry/instrumentation-graphql": "0.74.1",
+    "@opentelemetry/instrumentation-http": "0.302.0",
+    "@opentelemetry/instrumentation-pg": "0.79.1",
+    "@opentelemetry/resources": "3.1.2",
+    "@opentelemetry/sdk-metrics": "3.1.2",
+    "@opentelemetry/sdk-trace": "3.1.2",
+    "@opentelemetry/semantic-conventions": "1.45.0"
+  },
+  "devDependencies": {
+    "@types/jest": "30.0.0",
+    "jest": "30.5.2",
+    "ts-jest": "29.4.15"
+  }
+}

@@ -1,0 +1,2756 @@
+# Blocking CI authorisation matrix (docs/TEST_PLAN.md §5, ADR-0021).
+# Every non-@Public() GraphQL operation MUST have an entry here and a @CheckPolicies(...) decorator.
+# CI fails if a new operation is added to schema.gql without an entry in this matrix.
+version: 1
+
+public_operations:
+  - platformInfo
+  - municipalities
+  - municipality
+  - municipalityAt
+
+operations:
+  me:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: allow
+  tenant:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: deny
+  orgUnits:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  orgUnit:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  createOrgUnit:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  auditEvents:
+    tenant_admin: allow
+    analyst: deny
+    auditor: allow
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  verifyAuditChain:
+    tenant_admin: allow
+    analyst: deny
+    auditor: allow
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  deadLetterJobs:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  replayDeadLetterJob:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  configurationSchemas:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  configurationItems:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  configurationVersion:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  resolveConfiguration:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  dryRunConfigurationVersion:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  exportConfigurationPack:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  createConfigVersion:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  submitConfigVersion:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  decideConfigVersion:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  retireConfigVersion:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  importConfigPack:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  geoAreas:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  geoArea:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  geoAreasAt:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  createGeoArea:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  updateGeoArea:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  retireGeoArea:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  updateOrgUnit:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  retireOrgUnit:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  orgUnitMembers:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  addOrgUnitMember:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  removeOrgUnitMember:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  permissions:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  roles:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  createRole:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  updateRole:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  deleteRole:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  tenantUsers:
+    tenant_admin: allow
+    analyst: deny
+    auditor: allow
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  tenantUser:
+    tenant_admin: allow
+    analyst: deny
+    auditor: allow
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  createTenantUser:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  updateTenantUser:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  assignUserRole:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  revokeUserRole:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  setRoleAssignmentScopes:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  unmaskUserIdentifier:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  platformModules:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  platformTenants:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  platformTenant:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  createPlatformTenant:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  updatePlatformTenantStatus:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  grantTenantModuleEntitlement:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  revokeTenantModuleEntitlement:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  addTenantDomain:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  removeTenantDomain:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  updateTenantModuleLicenceStatus:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  setTenantFeatureEntitlement:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  securityEvents:
+    tenant_admin: allow
+    analyst: deny
+    auditor: allow
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  notifications:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: deny
+  unreadNotificationCount:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: deny
+  notificationPreferences:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: deny
+  sendNotification:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  markNotificationRead:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: deny
+  markAllNotificationsRead:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: deny
+  updateNotificationPreference:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: deny
+  documents:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  document:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  deleteDocument:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  jobExecutions:
+    tenant_admin: allow
+    analyst: deny
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  researchMunicipalities:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: deny
+  researchMunicipalityProfile:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: deny
+  researchIndicatorDefinitions:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: deny
+  researchIndicators:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: deny
+  researchBudgetVsActual:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: deny
+  researchAgedDebtors:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: deny
+  researchAgedCreditors:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: deny
+  researchTrends:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: deny
+  researchDataQualityReport:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: deny
+  researchPipelineStatus:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: allow
+  triggerPublicMfaSync:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  requestResearchExport:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: deny
+    research_viewer: allow
+    platform_admin: deny
+  researchExports:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: deny
+  researchDataSources:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: allow
+  researchDataSource:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: allow
+  registerDataSource:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  updateDataSource:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  researchDatasets:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: allow
+  researchDatasetVersions:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: allow
+  syncDataSourceMetadata:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  startResearchImport:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  cancelResearchImportJob:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  retryResearchImportJob:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  researchImportJobs:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: allow
+  researchRejectedRecords:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: allow
+  researchFinancialPeriods:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: allow
+  researchFinancialSummary:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: deny
+  researchIngestionMetrics:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: allow
+  triggerIncrementalSync:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  triageRejectedRecord:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  updateDataSourceSchedule:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  researchNationalOverview:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: deny
+  researchRevenueExpenditureAnalysis:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: deny
+  researchInfrastructureIntelligence:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: deny
+  refreshResearchViews:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  researchBenchmarks:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: deny
+  researchMunicipalityMapPoints:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: deny
+  researchProcurementProcesses:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: deny
+  researchProcurementProcess:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: deny
+  researchSuppliers:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: deny
+  researchSupplierProfile:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: deny
+  triggerOcdsProcurementSync:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  triggerBenchmarkComputation:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  researchDocuments:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: allow
+  registerResearchDocument:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  verifyResearchDocument:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  researchFindings:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: allow
+  createResearchFinding:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  addResearchEvidence:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  verifyResearchEvidence:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  researchTechnologyLandscape:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: allow
+    platform_admin: allow
+  upsertTechnologySystem:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  upsertMunicipalTechInvestment:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  businessOpportunities:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  createBusinessOpportunity:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  updateBusinessOpportunity:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  recordOpportunityAssessment:
+    tenant_admin: deny
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: allow
+  sourceSystems:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  sourceSystem:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  registerSourceSystem:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  updateSourceSystem:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  connectors:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  connector:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  registerConnector:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  updateConnectorConfiguration:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  testConnector:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  startSynchronization:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  pauseSynchronization:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  resumeSynchronization:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  retrySynchronization:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  integrationHealth:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  syncExecutions:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  integrationEvents:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  sourceSchemas:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  createSourceSchema:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  createSchemaVersion:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  activateSchemaVersion:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  mappingDefinitions:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  mappingPreview:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  createMappingDefinition:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  createMappingVersion:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  testMapping:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  activateMappingVersion:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  canonicalServiceRequests:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  canonicalWorkOrders:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  canonicalAssetReferences:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  canonicalServiceEvents:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  validationRules:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  createValidationRule:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  dataQualitySummary:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  validationResults:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  rejectedRecords:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  reprocessRejectedRecord:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  dismissRejectedRecord:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  runBronzeToSilverTransform:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+
+  reconciliationDefinitions:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  reconciliationRuns:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  reconciliationResults:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  matchingCandidates:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  createReconciliationDefinition:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  runReconciliation:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  reviewMatchCandidate:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  businessRules:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  ruleVersions:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  ruleSimulationResults:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  createBusinessRule:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  simulateBusinessRule:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  publishBusinessRule:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  deactivateBusinessRule:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  evaluateBusinessRules:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  exceptions:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  exception:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  exceptionHistory:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  exceptionSummary:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  assignException:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  reassignException:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  addInvestigationNote:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  resolveException:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  verifyException:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  reopenException:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  classifyFalsePositive:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  workflowDefinitions:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  workflowInstances:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  createWorkflowDefinition:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  startWorkflowInstance:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  executeWorkflowTransition:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  slaPolicies:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  slaClocks:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  slaBreaches:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  escalationHistory:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  configureSLAPolicy:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  pauseSlaClock:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  resumeSlaClock:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  configureEscalationPolicy:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  runSlaMonitoringPass:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  acknowledgeEscalation:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  revenueOverview:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  revenueCustomerAccounts:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  revenueCustomerAccount:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  upsertRevenueCustomerAccount:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  revenueProperties:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  upsertRevenueProperty:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  revenueMeters:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  upsertRevenueMeter:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  revenueTariffs:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  createRevenueTariff:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  calculateRevenueTariffQuote:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  importSyntheticRevenueBaseline:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  revenueBillingPeriods:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  revenueMeterReadings:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  revenueConsumptionRecords:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  revenueBillingRecords:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  revenuePayments:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  revenueVendingTransactions:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  revenueReconciliationSummary:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  importSyntheticRevenueTransactions:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  triggerRevenueReconciliation:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  revenueControlTower:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  revenueAssessments:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  revenueExposures:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  revenueRecoveries:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  revenueReports:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  runRevenueAssuranceAssessment:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  advanceRevenueExposureStage:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  recordRevenueRecovery:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  verifyRevenueRecovery:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  requestRevenueReport:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  integrationControlTower:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  connectReports:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  requestConnectReport:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  serviceOverview:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  serviceCategories:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  upsertServiceCategory:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  serviceStandards:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  upsertServiceStandard:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  serviceRoutingConfigs:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  upsertServiceRoutingConfig:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  serviceRequests:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  serviceRequestIntelligence:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  importSyntheticServiceBaseline:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  governanceOverview:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  strategicPlans:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  strategicPlan:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  keyPerformanceAreas:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  strategicObjectives:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  strategicProgrammes:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  createStrategicPlan:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  createStrategicPlanVersion:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  submitStrategicPlanVersion:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  approveStrategicPlanVersion:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  upsertKeyPerformanceArea:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  upsertStrategicObjective:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  upsertStrategicProgramme:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  upsertStrategicInitiative:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  linkObjectiveToProgramme:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  importSyntheticGovernanceBaseline:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  serviceWorkOrders:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  serviceWorkOrderReconciliation:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  serviceBacklogSnapshots:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  serviceSlaClocks:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  serviceEscalations:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  captureServiceBacklogSnapshot:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  runServiceSlaAndEscalationPass:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  triggerServiceAssuranceJob:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  importSyntheticServiceWorkOrders:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  acknowledgeServiceEscalation:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  serviceControlTower:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  serviceResolutions:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  serviceRepeatFailures:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  servicePerformanceRollups:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  serviceCitizenFeedback:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  serviceReports:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  requestServiceReport:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  recordServiceResolution:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  attachServiceCompletionEvidence:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  reviewServiceCompletionEvidence:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  verifyServiceResolution:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  detectServiceRepeatFailures:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  updateServiceRepeatFailureStatus:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  computeServicePerformanceRollups:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  recordServiceCitizenFeedback:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  governanceSdbipOverview:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  performancePlans:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  indicatorDefinitions:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  indicatorBaselines:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  indicatorTargets:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  performanceScorecards:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  createPerformancePlan:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  createPerformancePlanVersion:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  submitPerformancePlanVersion:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  approvePerformancePlanVersion:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  createIndicatorDefinition:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  createIndicatorVersion:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  configureIndicatorBaseline:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  configureIndicatorTarget:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  upsertScorecard:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  importSyntheticSdbipBaseline:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  # Phase 4C — Sprint 7 (M360 Indigent Management: Policies, Households & Applications)
+  indigentOverview:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  indigentPolicies:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  indigentPolicyVersion:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  indigentHouseholds:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  indigentHousehold:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  indigentApplications:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  createIndigentPolicy:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  createIndigentPolicyVersion:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  submitIndigentPolicyVersion:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  approveIndigentPolicyVersion:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  upsertIndigentHousehold:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  upsertHouseholdMember:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  createIndigentApplication:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  submitIndigentApplication:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  importSyntheticIndigentBaseline:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  # Phase 5 — Sprint 3 (M360 Governance: Declarative Calculation Engine, Submissions, Restatements & Budget Performance)
+  calculationMethodologies:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  calculationExecutions:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  performanceResults:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  performanceSubmissions:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  performanceScorecard:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  budgetPerformance:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  registerCalculationMethodology:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  calculateIndicator:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  submitPerformanceResult:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  reviewPerformanceResult:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  approvePerformanceResult:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  restatePerformanceResult:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  triggerGovernanceCalculationJob:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  importSyntheticGovernanceSprint3:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  # Phase 4C — Sprint 8 (M360 Indigent: Eligibility Assessment, Document Verification, Simulated External & Field Verification)
+  indigentAssessmentSummary:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  indigentIncomeDeclarations:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  indigentSocioeconomicAssessments:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  indigentEligibilityAssessments:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  indigentVerificationRequests:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  indigentFieldVerifications:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  recordIncomeDeclaration:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  verifyApplicationDocument:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  runSocioeconomicAssessment:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  runEligibilityAssessment:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  reviewEligibilityAssessment:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  requestExternalVerification:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  scheduleFieldVerification:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  completeFieldVerification:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  importSyntheticIndigentSprint8:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  # Phase 4C — Sprint 9 (M360 Indigent: Beneficiaries, Registrations, Authorised Decisions, Renewals, Reassessments & Appeals)
+  indigentLifecycleSummary:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  indigentBeneficiaries:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  indigentRegistrations:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  indigentRenewalApplications:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  indigentReassessments:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  indigentAppeals:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  decideIndigentApplication:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  updateIndigentRegistrationStatus:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  submitIndigentRenewal:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  decideIndigentRenewal:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  createIndigentReassessment:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  verifyIndigentReassessment:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  lodgeIndigentAppeal:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  decideIndigentAppeal:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  importSyntheticIndigentSprint9:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  # Phase 5 — Sprint 4 (M360 Governance: Portfolio of Evidence, Performance Verification & Immutable Report Snapshots)
+  evidencePortfolios:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  evidencePortfolio:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  evidenceVerificationResults:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  governanceReportSnapshots:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  governanceReportSnapshot:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  createEvidencePortfolio:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  registerEvidence:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  addEvidenceReference:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  verifyEvidence:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  reconcilePerformanceEvidence:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  captureGovernanceReportSnapshot:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  approveGovernanceReportSnapshot:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  importSyntheticGovernanceSprint4:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  # Phase 4C — Sprint 10 (M360 Indigent: Benefit Packages, Account/Meter Associations, Allocations & Debt Relief)
+  indigentBenefitsSummary:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  indigentBenefitTypes:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  indigentBenefitPackages:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  indigentBenefitAllocations:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  indigentDebtReliefApplications:
+    tenant_admin: allow
+    analyst: allow
+    auditor: allow
+    integration_operator: allow
+    research_viewer: deny
+    platform_admin: deny
+  upsertIndigentBenefitType:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  upsertIndigentBenefitPackage:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  createIndigentBenefitAllocation:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  authoriseIndigentBenefitAllocation:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  updateIndigentBenefitAllocationStatus:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  linkBenefitAllocationAccountMeter:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  createIndigentDebtReliefApplication:
+    tenant_admin: allow
+    analyst: allow
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  decideIndigentDebtReliefApplication:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  confirmIndigentDebtReliefApplied:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny
+  importSyntheticIndigentSprint10:
+    tenant_admin: allow
+    analyst: deny
+    auditor: deny
+    integration_operator: deny
+    research_viewer: deny
+    platform_admin: deny

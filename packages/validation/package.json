@@ -1,0 +1,32 @@
+{
+  "name": "@m360/validation",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Configuration schema registry (Zod -> JSON Schema), semantic validators, canonical hashing, diffing, and pack validation (ADR-0005, CFG-1..7).",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src",
+    "test": "jest --config jest.config.cjs --coverage"
+  },
+  "dependencies": {
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/jest": "30.0.0",
+    "jest": "30.5.2",
+    "ts-jest": "29.4.15"
+  }
+}

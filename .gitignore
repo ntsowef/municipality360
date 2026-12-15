@@ -1,0 +1,41 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Node / TypeScript
+node_modules/
+dist/
+.next/
+apps/control-tower/next-env.d.ts
+coverage/
+.turbo/
+*.tsbuildinfo
+playwright-report/
+test-results/
+# Prisma client is generated on every build (turbo task db:generate)
+packages/database/src/generated/
+
+# Data: never commit real municipal or personal data
+data/raw/
+data/bronze/
+data/exports/
+data/backups/
+*.parquet
+!data/synthetic/**/*.example.parquet
+
+# IaC
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+
+# Editors / OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db

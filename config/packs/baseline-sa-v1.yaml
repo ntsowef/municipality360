@@ -1,0 +1,108 @@
+# Municipal360 South African baseline configuration pack (E5-6, CFG-6, MUNICIPAL_CONFIGURATION §6).
+# Importing this pack creates DRAFT configuration versions only; a tenant checker must review and approve.
+# Every item declares explicit provenance (`national_prescribed` vs `m360_suggested`) and a source citation.
+packVersion: 1
+packId: baseline-sa-v1
+title: South Africa Municipal Baseline Pack (v1)
+generatedAt: '2026-12-13T00:00:00Z'
+items:
+  - domain: profile
+    key: profile.main
+    description: South African municipal financial year (1 July - 30 June) and timezone baseline.
+    schemaRef: m360.config.profile.v1
+    provenance: national_prescribed
+    sourceCitation: Municipal Finance Management Act (MFMA) Act 56 of 2003, s.1 (financial year 1 July to 30 June).
+    effectiveFrom: '2026-07-01'
+    effectiveTo: null
+    body:
+      displayName: Municipal Baseline Profile (Replace with Municipality Name)
+      financialYearStartMonth: 7
+      timezone: Africa/Johannesburg
+      currency: ZAR
+      languages:
+        - en-ZA
+
+  - domain: calendars
+    key: calendar.sa_default
+    description: Standard South African public holidays and M360-suggested municipal office hours.
+    schemaRef: m360.config.calendars.v1
+    provenance: m360_suggested
+    sourceCitation: Public Holidays Act 36 of 1994 (national holiday dates); business hours are M360-suggested defaults.
+    effectiveFrom: '2026-07-01'
+    effectiveTo: '2027-07-01'
+    body:
+      timezone: Africa/Johannesburg
+      workingDays: [1, 2, 3, 4, 5]
+      workdayStart: '08:00'
+      workdayEnd: '16:30'
+      publicHolidays:
+        - { date: '2026-08-09', name: "National Women's Day" }
+        - { date: '2026-08-10', name: "National Women's Day (Observed)" }
+        - { date: '2026-09-24', name: 'Heritage Day' }
+        - { date: '2026-12-16', name: 'Day of Reconciliation' }
+        - { date: '2026-12-25', name: 'Christmas Day' }
+        - { date: '2026-12-26', name: 'Day of Goodwill' }
+        - { date: '2027-01-01', name: "New Year's Day" }
+        - { date: '2027-03-21', name: 'Human Rights Day' }
+        - { date: '2027-03-22', name: 'Human Rights Day (Observed)' }
+        - { date: '2027-04-27', name: 'Freedom Day' }
+        - { date: '2027-05-01', name: "Workers' Day" }
+        - { date: '2027-06-16', name: 'Youth Day' }
+
+  - domain: retention
+    key: retention.default
+    description: Suggested baseline data retention periods subject to the municipality's records management policy.
+    schemaRef: m360.config.retention.v1
+    provenance: m360_suggested
+    sourceCitation: M360 suggested default (7 years audit/evidence aligned with typical municipal audit cycles; confirm with municipal Records Manager).
+    effectiveFrom: '2026-07-01'
+    effectiveTo: null
+    body:
+      auditDays: 2555
+      bronzeDays: 1095
+      silverDays: 1825
+      evidenceDays: 2555
+      archiveAction: archive_parquet
+
+  - domain: roles_scopes
+    key: roles.security_defaults
+    description: Baseline MFA, session timeout, and segregation-of-duties defaults.
+    schemaRef: m360.config.roles_scopes.v1
+    provenance: m360_suggested
+    sourceCitation: Municipal360 SRS IAM-2, IAM-4, IAM-7 (30 min idle, 10 h absolute session limits).
+    effectiveFrom: '2026-07-01'
+    effectiveTo: null
+    body:
+      enforceMfa: true
+      sessionIdleTimeoutMinutes: 30
+      sessionAbsoluteTimeoutMinutes: 600
+      segregationOfDuties:
+        - actionA: config_version.create
+          actionB: config_version.approve
+          reason: Configuration author cannot approve their own version (CFG-3).
+        - actionA: exception_case.resolve
+          actionB: exception_case.verify
+          reason: Investigator cannot verify their own exception resolution (IAM-4, C5).
+
+  - domain: workflows
+    key: workflow.assurance_exception
+    description: Standard assurance exception workflow enforcing segregation of duties and verified recovery isolation (C5).
+    schemaRef: m360.config.workflows.v1
+    provenance: m360_suggested
+    sourceCitation: Municipal360 Configuration Specification §4.4 (M360 suggested default).
+    effectiveFrom: '2026-07-01'
+    effectiveTo: null
+    body:
+      states: [new, triaged, assigned, investigating, resolved, verifying, closed, rejected]
+      transitions:
+        - { from: new, to: triaged, roles: [analyst] }
+        - { from: triaged, to: assigned, roles: [analyst, tenant_admin] }
+        - { from: assigned, to: investigating, roles: [investigator] }
+        - { from: investigating, to: resolved, roles: [investigator], require: [resolution_code, evidence] }
+        - { from: resolved, to: verifying, roles: [verifier] }
+        - { from: verifying, to: closed, roles: [verifier], require: [verification_note] }
+        - { from: verifying, to: investigating, roles: [verifier] }
+        - { from: triaged, to: rejected, roles: [analyst], require: [rejection_reason] }
+      segregationOfDuties:
+        - { notSameUser: ['investigating->resolved', 'verifying->closed'] }
+      confirmedRecoverableAmountEditableIn: [verifying]

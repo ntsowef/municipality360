@@ -1,0 +1,77 @@
+{
+  "uid": "m360-platform-overview",
+  "title": "Municipal360 Platform Overview",
+  "tags": ["municipal360", "platform", "api", "worker"],
+  "timezone": "Africa/Johannesburg",
+  "schemaVersion": 40,
+  "version": 1,
+  "refresh": "15s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "GraphQL Operations Rate (ops/s)",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum by (operation_name, outcome) (rate(m360_graphql_operations_total[5m]))",
+          "legendFormat": "{{operation_name}} ({{outcome}})"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "GraphQL Operation Latency p95 (ms)",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, operation_name) (rate(m360_graphql_operation_duration_ms_bucket[5m])))",
+          "legendFormat": "p95 {{operation_name}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Worker Jobs Processed by Queue & Outcome",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum by (queue, outcome) (rate(m360_worker_jobs_total[5m]))",
+          "legendFormat": "{{queue}} ({{outcome}})"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Transactional Outbox Relayed Events",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum by (outcome) (rate(m360_outbox_events_relayed_total[5m]))",
+          "legendFormat": "outbox {{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "logs",
+      "title": "Structured Platform Logs (Loki, PII Redacted)",
+      "datasource": { "type": "loki", "uid": "Loki" },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 16 },
+      "targets": [
+        {
+          "expr": "{service=~\"m360-api|m360-worker\"}",
+          "refId": "A"
+        }
+      ]
+    }
+  ]
+}

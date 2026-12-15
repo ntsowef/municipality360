@@ -1,0 +1,33 @@
+scenario: eth-water-tanker-operations
+tenant: demo-eth
+municipality_code: ETH
+is_synthetic: true
+hypothesis: >
+  Water tanker deliveries to communal points need verification against vehicle movements,
+  with visibility of coverage gaps and fleet utilisation. Research-based hypothesis, not a confirmed requirement of eThekwini.
+seed: 20270117
+period: { start: 2026-10-01, end: 2026-12-31 }
+volume_profiles:
+  small: { tankers: 20, delivery_points: 300 }
+  medium: { tankers: 150, delivery_points: 3000 }
+source_systems:
+  - { code: SynthTelematics, category: fleet_telematics, export: json, frequency: PT15M }
+  - { code: SynthDeliveryLog, category: operations_log, export: xlsx, frequency: P1D }
+datasets:
+  vehicles: { types: { tanker_10kl: 0.6, tanker_18kl: 0.4 }, ownership: { municipal: 0.4, contracted: 0.6 } }
+  delivery_points: { geometry: synthetic_points_within_public_wards, scheduled_frequency_days: [1, 7] }
+  trips: { gps_interval: PT1M }
+  deliveries: { fields: [delivery_id, vehicle_ref, point_ref, delivered_at, volume_kl, contractor_ref] }
+anomalies:
+  - { type: delivery_without_trip, rate: 0.03 }
+  - { type: volume_exceeds_capacity, rate: 0.01 }
+  - { type: unserved_point, rate: 0.05, missed_cycles: [2, 6] }
+  - { type: idle_vehicle, rate: 0.08, idle_days: [3, 20] }
+  - { type: route_overrun, rate: 0.04, extra_km_pct: [30, 200] }
+expected_findings:
+  fleet.delivery_trip_mismatch: delivery_without_trip
+  fleet.capacity_violation: volume_exceeds_capacity
+  water.coverage_gap: unserved_point
+  fleet.utilisation_low: idle_vehicle
+  fleet.route_overrun: route_overrun
+disclosure: standard

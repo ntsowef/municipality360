@@ -1,0 +1,35 @@
+scenario: man-unsupported-estimated-billing
+tenant: demo-man
+municipality_code: MAN
+is_synthetic: true
+hypothesis: >
+  Some estimated bills lack a recorded reason or supporting reading history, and some revenue
+  records are incomplete (service without billing, payments not allocated).
+  Research-based hypothesis, not a confirmed requirement of Mangaung.
+seed: 20270118
+period: { start: 2025-07-01, end: 2026-12-31 }
+volume_profiles:
+  small: { accounts: 8000 }
+  medium: { accounts: 80000 }
+source_systems:
+  - { code: SynthBilling, category: billing, export: csv, frequency: P1M }
+  - { code: SynthReceipting, category: payments, export: csv, frequency: P1D }
+datasets:
+  accounts: { customer_categories: { domestic: 0.88, business: 0.09, government: 0.03 } }
+  readings: { cycle: P1M, base_estimate_rate: 0.08 }
+  bills: { from_readings: true }
+  payments: { channels: [cash_office, eft, debit_order, third_party_vendor] }
+anomalies:
+  - { type: estimate_without_reason, rate: 0.05 }
+  - { type: estimate_without_reading_history, rate: 0.01 }
+  - { type: missing_bill_active_service, rate: 0.015 }
+  - { type: orphan_account_no_property, rate: 0.005 }
+  - { type: unallocated_payment, rate: 0.01, age_days: [8, 120] }
+  - { type: duplicate_bill, rate: 0.002 }
+expected_findings:
+  REV-R1: estimate_without_reason # rule instance configured with require_estimate_reason
+  REV-R3: missing_bill_active_service
+  REV-R4: duplicate_bill
+  REV-R6: orphan_account_no_property
+  REV-R9: unallocated_payment
+disclosure: standard

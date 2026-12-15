@@ -1,0 +1,27 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Supply-chain controls (docs/SECURITY.md §8).
+# 1. Only these dependencies may run install scripts; everything else is denied.
+allowBuilds:
+  '@prisma/engines': true
+  prisma: true
+  msgpackr-extract: true
+  '@apollo/protobufjs': false
+  '@parcel/watcher': false
+  cpu-features: false
+  protobufjs: false
+  ssh2: false
+
+# 2. A release must be at least 3 days old before it can be installed (cooling-off against hijacked releases).
+minimumReleaseAge: 4320
+
+# 3. Security overrides for transitive dependencies.
+# @apollo/server@5.5.4 pins @graphql-tools/utils <12.0.2 (vulnerable to GHSA-c4qx-w738-7hr3);
+# unify on 12.1.0 which @nestjs/graphql@14.2.2 already resolves. Revisit on Apollo 6 upgrade (R23).
+# @prisma/config@7.10.1 pins effect@3.20.0 (vulnerable to GHSA-7589-6fvf-x4pw, ReDoS in
+# Schema.TemplateLiteral); override within 3.x to 3.22.6. Revisit on Prisma 8 upgrade (R24).
+overrides:
+  '@graphql-tools/utils@<12.0.2': 12.1.0
+  'effect@<=3.22.0': 3.22.6

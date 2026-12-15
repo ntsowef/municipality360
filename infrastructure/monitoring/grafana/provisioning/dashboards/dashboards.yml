@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: Municipal360 Platform
+    orgId: 1
+    folder: Municipal360
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards

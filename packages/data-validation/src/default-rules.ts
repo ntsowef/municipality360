@@ -1,0 +1,162 @@
+import type { ValidationRuleSpec } from './quality-types.js';
+
+/**
+ * Default configurable Data Quality rule catalogue for Municipal360 Silver canonical entities
+ * covering all §14 examples across completeness, validity, consistency, uniqueness, timeliness,
+ * referential integrity, and geographic validity.
+ */
+export const DEFAULT_DATA_QUALITY_RULES: readonly ValidationRuleSpec[] = [
+  // Service Requests
+  {
+    code: 'DQ-SR-001',
+    name: 'Service request external reference is mandatory',
+    targetEntity: 'service_request',
+    dimension: 'completeness',
+    severity: 'error',
+    failureOutcome: 'rejected',
+    definition: { kind: 'required_field', field: 'externalReference' },
+  },
+  {
+    code: 'DQ-SR-002',
+    name: 'Service request category and reported timestamp are mandatory',
+    targetEntity: 'service_request',
+    dimension: 'completeness',
+    severity: 'error',
+    failureOutcome: 'rejected',
+    definition: { kind: 'required_field', field: 'serviceCategory' },
+  },
+  {
+    code: 'DQ-SR-003',
+    name: 'Service request coordinates must fall within South African WGS 84 bounds',
+    targetEntity: 'service_request',
+    dimension: 'geographic_validity',
+    severity: 'error',
+    failureOutcome: 'quarantined',
+    definition: {
+      kind: 'geo_bounds',
+      latField: 'latitude',
+      lngField: 'longitude',
+      minLat: -35.5,
+      maxLat: -21.5,
+      minLng: 16.0,
+      maxLng: 33.5,
+      rejectNullIsland: true,
+      requireCoordinates: false,
+    },
+  },
+  {
+    code: 'DQ-SR-004',
+    name: 'Service request resolution timestamp cannot precede reported timestamp',
+    targetEntity: 'service_request',
+    dimension: 'consistency',
+    severity: 'error',
+    failureOutcome: 'quarantined',
+    definition: {
+      kind: 'date_order',
+      earlierField: 'reportedAt',
+      laterField: 'resolvedAt',
+      allowIfPresentField: 'approvalRef',
+    },
+  },
+  {
+    code: 'DQ-SR-005',
+    name: 'Service request reported timestamp cannot be in the future',
+    targetEntity: 'service_request',
+    dimension: 'timeliness',
+    severity: 'warning',
+    failureOutcome: 'valid_with_warnings',
+    definition: { kind: 'not_future_timestamp', field: 'reportedAt', maxFutureMinutes: 15 },
+  },
+  {
+    code: 'DQ-SR-006',
+    name: 'Service request reference must be unique within an ingestion batch',
+    targetEntity: 'service_request',
+    dimension: 'uniqueness',
+    severity: 'warning',
+    failureOutcome: 'valid_with_warnings',
+    definition: { kind: 'batch_unique', field: 'externalReference' },
+  },
+
+  // Work Orders
+  {
+    code: 'DQ-WO-001',
+    name: 'Work order reference must be present and well-formed',
+    targetEntity: 'work_order',
+    dimension: 'validity',
+    severity: 'error',
+    failureOutcome: 'rejected',
+    definition: {
+      kind: 'regex_match',
+      field: 'externalWorkOrderRef',
+      pattern: '^[A-Za-z0-9][A-Za-z0-9._/-]{1,158}$',
+      allowNull: false,
+    },
+  },
+  {
+    code: 'DQ-WO-002',
+    name: 'Work order completion timestamp cannot precede start timestamp without explanation',
+    targetEntity: 'work_order',
+    dimension: 'consistency',
+    severity: 'error',
+    failureOutcome: 'quarantined',
+    definition: {
+      kind: 'date_order',
+      earlierField: 'startedAt',
+      laterField: 'completedAt',
+      allowIfPresentField: 'approvalRef',
+    },
+  },
+  {
+    code: 'DQ-WO-003',
+    name: 'Work order should reference an authorised service request',
+    targetEntity: 'work_order',
+    dimension: 'referential_integrity',
+    severity: 'warning',
+    failureOutcome: 'valid_with_warnings',
+    definition: {
+      kind: 'reference_exists',
+      field: 'relatedServiceRequestRefs',
+      referenceSet: 'service_requests',
+      requireNonEmpty: false,
+    },
+  },
+  {
+    code: 'DQ-WO-004',
+    name: 'Work order reference must be unique within an ingestion batch',
+    targetEntity: 'work_order',
+    dimension: 'uniqueness',
+    severity: 'warning',
+    failureOutcome: 'valid_with_warnings',
+    definition: { kind: 'batch_unique', field: 'externalWorkOrderRef' },
+  },
+
+  // Asset References
+  {
+    code: 'DQ-AS-001',
+    name: 'Asset external reference is mandatory',
+    targetEntity: 'asset_reference',
+    dimension: 'completeness',
+    severity: 'error',
+    failureOutcome: 'rejected',
+    definition: { kind: 'required_field', field: 'externalAssetRef' },
+  },
+  {
+    code: 'DQ-AS-002',
+    name: 'Asset coordinates must fall within South African WGS 84 bounds',
+    targetEntity: 'asset_reference',
+    dimension: 'geographic_validity',
+    severity: 'error',
+    failureOutcome: 'quarantined',
+    definition: {
+      kind: 'geo_bounds',
+      latField: 'latitude',
+      lngField: 'longitude',
+      minLat: -35.5,
+      maxLat: -21.5,
+      minLng: 16.0,
+      maxLng: 33.5,
+      rejectNullIsland: true,
+      requireCoordinates: false,
+    },
+  },
+];

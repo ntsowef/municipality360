@@ -1,0 +1,39 @@
+scenario: cpt-smart-meter-validation
+tenant: demo-cpt
+municipality_code: CPT
+is_synthetic: true
+hypothesis: >
+  High-volume smart meter interval data needs validation, estimation and reconciliation with
+  register reads and billing determinants. Research-based hypothesis, not a confirmed requirement of the City of Cape Town.
+seed: 20270116
+period: { start: 2026-10-01, end: 2026-12-31 }
+volume_profiles:
+  small: { smart_meters: 2000, interval: PT15M }
+  medium: { smart_meters: 50000, interval: PT15M }
+  large: { smart_meters: 1000000, interval: PT15M } # ~96 M interval reads per day; performance test only
+source_systems:
+  - { code: SynthHeadEnd, category: ami_head_end, export: csv_gz, frequency: P1D }
+  - { code: SynthMDM, category: mdm, export: csv, frequency: P1D }
+  - { code: SynthBilling, category: billing, export: csv, frequency: P1M }
+datasets:
+  meters: { services: [electricity, water], share: { electricity: 0.8, water: 0.2 } }
+  intervals: { unit_by_service: { electricity: kWh, water: kl } }
+  daily_registers: { from_mdm: true }
+  billing_determinants: { from_billing: true }
+anomalies:
+  - { type: interval_gap, rate: 0.01, gap_intervals: [1, 96] }
+  - { type: spike, rate: 0.002, factor: [10, 100] }
+  - { type: reverse_flow, rate: 0.001 }
+  - { type: register_interval_mismatch, rate: 0.005, tolerance_pct: 2 }
+  - { type: duplicate_interval, rate: 0.003 }
+  - { type: clock_drift, rate: 0.001, minutes: [5, 90] }
+  - { type: billed_not_equal_mdm, rate: 0.004 }
+expected_findings:
+  dq.interval_completeness: interval_gap
+  dq.value_validity: [spike, reverse_flow]
+  dq.uniqueness: duplicate_interval
+  recon.register_vs_interval: register_interval_mismatch
+  recon.mdm_vs_billing: billed_not_equal_mdm
+performance_targets:
+  validate_daily_file_large_profile: PT30M
+disclosure: standard

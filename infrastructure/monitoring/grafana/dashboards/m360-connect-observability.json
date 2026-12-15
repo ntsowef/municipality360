@@ -1,0 +1,191 @@
+{
+  "uid": "m360-connect-observability",
+  "title": "Municipal360 — M360 Connect Integration, Reconciliation, Rules & SLA Assurance",
+  "tags": ["municipal360", "connect", "phase3", "integrations", "reconciliation", "sla", "telemetry"],
+  "timezone": "Africa/Johannesburg",
+  "schemaVersion": 40,
+  "version": 1,
+  "refresh": "15s",
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Connector Health Checks & Availability by Type",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum by (connector_type, status) (rate(m360_connect_health_checks_total[5m]))",
+          "legendFormat": "{{connector_type}} ({{status}})"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Connector Health Check & External API Latency p95 (ms)",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, connector_type) (rate(m360_connect_health_latency_ms_bucket[5m])))",
+          "legendFormat": "p95 {{connector_type}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Synchronisation Executions & Failure Rate by Connector Type",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum by (connector_type, outcome) (increase(m360_connect_sync_total[15m]))",
+          "legendFormat": "{{connector_type}} ({{outcome}})"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Synchronisation Duration p95 (ms)",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, connector_type, trigger_type) (rate(m360_connect_sync_duration_ms_bucket[15m])))",
+          "legendFormat": "p95 {{connector_type}}/{{trigger_type}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Bronze Records Received vs Silver Records Rejected & Webhooks",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "targets": [
+        {
+          "expr": "sum by (connector_type) (increase(m360_connect_records_received_total[15m]))",
+          "legendFormat": "received {{connector_type}}"
+        },
+        {
+          "expr": "sum by (connector_type) (increase(m360_connect_records_rejected_total[15m]))",
+          "legendFormat": "rejected {{connector_type}}"
+        },
+        {
+          "expr": "sum by (outcome) (increase(m360_connect_webhook_events_total[15m]))",
+          "legendFormat": "webhook ({{outcome}})"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "M360 Connect BullMQ Queue Depths (Waiting / Active / Failed)",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "targets": [
+        {
+          "expr": "sum by (queue, state) (m360_queue_jobs_current{queue=~\"connect-.*|reports\"})",
+          "legendFormat": "{{queue}} ({{state}})"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Reconciliation Duration p95 (ms) & Run Outcomes",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 24 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, business_domain, strategy) (rate(m360_connect_reconciliation_duration_ms_bucket[15m])))",
+          "legendFormat": "p95 {{business_domain}}/{{strategy}}"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Reconciliation Outcomes by Classification",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 24 },
+      "targets": [
+        {
+          "expr": "sum by (business_domain, classification) (increase(m360_connect_reconciliation_outcomes_total[15m]))",
+          "legendFormat": "{{business_domain}} {{classification}}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Business Rules Evaluation Latency p95 (ms) & Exceptions Generated",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 32 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, fact_type) (rate(m360_connect_rule_evaluation_duration_ms_bucket[15m])))",
+          "legendFormat": "rule eval p95 ({{fact_type}})"
+        },
+        {
+          "expr": "sum by (severity, event) (increase(m360_connect_exceptions_total[15m]))",
+          "legendFormat": "exception {{severity}}/{{event}}"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "SLA Breaches, Escalations & Outage Flood Suppression",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 32 },
+      "targets": [
+        {
+          "expr": "sum by (sla_category, event) (increase(m360_connect_sla_breaches_total[15m]))",
+          "legendFormat": "sla {{sla_category}} ({{event}})"
+        },
+        {
+          "expr": "sum by (level, outcome) (increase(m360_connect_escalations_total[15m]))",
+          "legendFormat": "escalation L{{level}} ({{outcome}})"
+        },
+        {
+          "expr": "sum by (action_code, outcome) (increase(m360_connect_workflow_transitions_total[15m]))",
+          "legendFormat": "workflow {{action_code}} ({{outcome}})"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Control Tower API p95 Latency (ms) & Worker Memory RSS (MB)",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 40 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, operation_name) (rate(m360_graphql_operation_duration_ms_bucket{operation_name=~\"Connect.*|integrationControlTower\"}[5m])))",
+          "legendFormat": "API p95 {{operation_name}} (ms)"
+        },
+        {
+          "expr": "max by (source) (m360_worker_memory_rss_bytes{source=~\"m360_connect.*\"}) / 1048576",
+          "legendFormat": "Worker RSS MB ({{source}})"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "logs",
+      "title": "Structured M360 Connect Logs (PII-Redacted Pino + Trace/Correlation IDs)",
+      "datasource": { "type": "loki", "uid": "Loki" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 40 },
+      "targets": [
+        {
+          "expr": "{service=~\"m360-api|m360-worker\"} |= \"connect\""
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "realm": "m360",
+  "displayName": "Municipal360 (local development)",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "passwordPolicy": "length(14) and notUsername and notEmail",
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA256",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+  "requiredActions": [
+    {
+      "alias": "CONFIGURE_TOTP",
+      "name": "Configure OTP",
+      "providerId": "CONFIGURE_TOTP",
+      "enabled": true,
+      "defaultAction": true,
+      "priority": 10,
+      "config": {}
+    }
+  ],
+  "roles": {
+    "realm": [
+      { "name": "platform_admin", "description": "Splitz platform operations. No access to tenant operational data by default." },
+      { "name": "tenant_admin", "description": "Municipal administrator for one tenant." },
+      { "name": "analyst", "description": "Reads findings, raises and works exceptions." },
+      { "name": "investigator", "description": "Investigates assigned exceptions." },
+      { "name": "verifier", "description": "Verifies resolutions and indicator evidence (segregated from investigator)." },
+      { "name": "executive_viewer", "description": "Read-only dashboards." },
+      { "name": "auditor", "description": "Read-only access to evidence and audit trail." },
+      { "name": "integration_operator", "description": "Manages connectors and ingestion runs." },
+      { "name": "research_viewer", "description": "Public municipal data (M360 Research) only." }
+    ]
+  },
+  "clientScopes": [
+    {
+      "name": "m360-tenant",
+      "description": "Adds m360_tenants claim and m360-api audience used for tenant routing and API verification.",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true" },
+      "protocolMappers": [
+        {
+          "name": "m360-tenants",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "m360_tenants",
+            "claim.name": "m360_tenants",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "m360-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "m360-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "m360-amr-mfa",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "m360_amr",
+            "claim.name": "amr",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "m360-web",
+      "name": "Municipal360 Control Tower (Next.js)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "http://127.0.0.1:36100/*",
+        "http://localhost:36100/*"
+      ],
+      "webOrigins": [
+        "http://127.0.0.1:36100",
+        "http://localhost:36100"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://127.0.0.1:36100/*##http://localhost:36100/*",
+        "acr.loa.map": "{\"1\":\"1\",\"2\":\"2\"}"
+      },
+      "defaultClientScopes": ["openid", "profile", "email", "roles", "m360-tenant"]
+    },
+    {
+      "clientId": "m360-api",
+      "name": "Municipal360 API (resource server)",
+      "enabled": true,
+      "bearerOnly": true,
+      "publicClient": false
+    }
+  ],
+  "users": [
+    {
+      "username": "demo-a-analyst",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Demo A",
+      "lastName": "Analyst (Synthetic)",
+      "email": "demo-a-analyst@synthetic.m360.invalid",
+      "requiredActions": ["CONFIGURE_TOTP"],
+      "attributes": {
+        "m360_tenants": ["demo-a"],
+        "is_synthetic": ["true"]
+      },
+      "realmRoles": ["analyst", "research_viewer"]
+    },
+    {
+      "username": "demo-b-analyst",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Demo B",
+      "lastName": "Analyst (Synthetic)",
+      "email": "demo-b-analyst@synthetic.m360.invalid",
+      "requiredActions": ["CONFIGURE_TOTP"],
+      "attributes": {
+        "m360_tenants": ["demo-b"],
+        "is_synthetic": ["true"]
+      },
+      "realmRoles": ["analyst", "research_viewer"]
+    }
+  ]
+}

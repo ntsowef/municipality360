@@ -1,0 +1,39 @@
+scenario: eku-prolonged-estimated-readings
+tenant: demo-eku
+municipality_code: EKU
+is_synthetic: true
+hypothesis: >
+  A share of metered accounts is billed on estimates for many consecutive periods,
+  creating billing exposure (over- or under-billing) that is only corrected when an actual reading is taken.
+  Research-based hypothesis, not a confirmed requirement of the City of Ekurhuleni.
+seed: 20270112
+period: { start: 2025-07-01, end: 2026-12-31 }
+volume_profiles:
+  small: { accounts: 10000 }
+  medium: { accounts: 120000 }
+  large: { accounts: 1200000 }
+source_systems:
+  - { code: SynthBilling, category: billing, export: csv, frequency: P1M }
+datasets:
+  accounts: { customer_categories: { domestic: 0.86, business: 0.1, industrial: 0.02, government: 0.02 } }
+  meters: { services: [water, electricity], types: { conventional: 0.7, prepaid: 0.3 } }
+  readings:
+    {
+      cycle: P1M,
+      base_estimate_rate: 0.06,
+      estimate_reasons: [no_access, meter_unreadable, route_not_read, none],
+    }
+  bills: { from_readings: true }
+  tariffs: { source: synthetic, label: "Synthetic tariff, not the municipality's approved tariff" }
+anomalies:
+  - { type: consecutive_estimates, rate: 0.04, run_length: [3, 14] }
+  - { type: estimate_far_from_actual, rate: 0.01, ratio_range: [0.3, 3.0] }
+  - { type: tariff_mismatch, rate: 0.005 }
+expected_findings:
+  REV-R1: consecutive_estimates
+  REV-R5: tariff_mismatch
+exposure_reporting:
+  show: estimated_exposure
+  label: 'Estimated billing exposure (unverified)'
+  confirmed_recoverable: only_after_verification
+disclosure: standard

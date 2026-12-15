@@ -1,0 +1,43 @@
+{
+  "name": "@m360/control-tower",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Municipal360 Control Tower web application (Next.js, React 19, Tailwind CSS, OIDC PKCE).",
+  "scripts": {
+    "dev": "next dev -H 127.0.0.1 -p 36100",
+    "build": "next build",
+    "start": "next start -H 127.0.0.1 -p 36100",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src",
+    "test": "jest --config jest.config.cjs",
+    "test:e2e": "playwright test --config playwright.config.ts"
+  },
+  "dependencies": {
+    "@m360/graphql": "workspace:*",
+    "@tanstack/react-table": "8.21.3",
+    "echarts": "6.1.0",
+    "lucide-react": "1.89.0",
+    "luxon": "3.7.2",
+    "maplibre-gl": "6.21.0",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2",
+    "@tailwindcss/postcss": "4.3.5",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@types/jest": "30.0.0",
+    "@types/luxon": "3.7.6",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "jest": "30.5.2",
+    "jest-environment-jsdom": "30.5.2",
+    "jsdom": "31.0.1",
+    "tailwindcss": "4.3.5",
+    "ts-jest": "29.4.15"
+  }
+}
